@@ -32,7 +32,7 @@ from fastapi.exception_handlers import http_exception_handler as default_http_ex
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import ValidationError
 
-from permit_packets import emails, followups, orders, pages, payments, pricing, seo, sitedata
+from permit_packets import delivery, emails, followups, orders, pages, payments, pricing, retention, seo, sitedata, storage
 from permit_packets.core import capacity_summary
 from permit_packets.core.title_block import REPORT_SET, SET_NUMBERS
 from permit_packets.core.pdf_base import COMPANY_NAME, CONTRACTOR_LOGO, DEMO_MARKS
@@ -674,6 +674,7 @@ def order_status(access_token: str) -> JSONResponse:
     }
     if view["in_review"]:
         view["city_name"] = _city_name(order)
+        _freeze_quietly(order)  # store it now, so the copy the reviewer opens is the one the buyer later gets
     if not paid and not view["in_review"]:
         view["preview_pdf_url"] = f"/api/orders/{access_token}/preview-pdf"
         view["preview_pages_url"] = f"/api/orders/{access_token}/preview-pages"
@@ -686,15 +687,16 @@ def order_status(access_token: str) -> JSONResponse:
             "documents_url": f"/api/orders/{access_token}/documents" if zip_ok else None,
         })
         if only is not None:  # the Panel Capacity Report: just its two sheets, no city submission pages
+            _freeze_quietly(order)  # every paid order is stored at its first touch, this one included
             view["files"] = [{"title": capacity_summary.TITLE, "url": f"/api/orders/{access_token}/documents/{capacity_summary.STEM}"}] + [
                 {"title": document.title, "url": f"/api/orders/{access_token}/documents/{document.file_stem}"}
                 for document in job_type.documents if document.file_stem in only]
         else:
-            _, result = _build(order["job_slug"], order["payload"], preview=False)
+            info = _paid_info(order)
             view.update({
-                "jurisdiction": result.body.get("jurisdiction"),
-                "portal_fields": result.body.get("fields", []),
-                "submission_email": result.body.get("submission_email"),
+                "jurisdiction": info.get("jurisdiction"),
+                "portal_fields": info.get("portal_fields", []),
+                "submission_email": info.get("submission_email"),
             })
     return JSONResponse(view, headers=PRIVATE_DATA)
 
@@ -709,6 +711,129 @@ def _downloaded(order: dict[str, Any]) -> None:
 def _pdf_download(content: bytes, name: str, inline: bool = False) -> Response:
     disposition = "inline" if inline else f'attachment; filename="{name}"'
     return Response(content=content, media_type="application/pdf", headers={"Content-Disposition": disposition, **PRIVATE_DATA})
+
+
+# ---- Paid packet files ----
+# Each file a paid order delivers is defined once, in _paid_file. With storage set up, the order's files are built
+# once and stored (delivery.py), and downloads are short-lived links to that stored copy; without storage (local
+# runs and tests) the same function's bytes are served directly.
+
+def _paid_build(order: dict[str, Any]) -> tuple[JobType, PacketResult]:
+    return _build(order["job_slug"], order["payload"], preview=False, report_set=order["tier"] == "load_calc")
+
+
+def _paid_file_names(order: dict[str, Any], job_type: JobType) -> list[str]:
+    """Every file this order delivers: the combined PDF and, unless the city takes one PDF only, the ZIP and each sheet."""
+    names = [delivery.PDF]
+    if _single_pdf_only(order["payload"]):
+        return names
+    only = _allowed_sheets(order, job_type)
+    stems = ([capacity_summary.STEM] if only is not None else []) + [
+        document.file_stem for document in job_type.documents if only is None or document.file_stem in only]
+    return names + [delivery.ZIP] + [delivery.SHEET + stem for stem in stems]
+
+
+def _paid_file(order: dict[str, Any], job_type: JobType, result: PacketResult, name: str) -> delivery.RenderedFile:
+    """One clean file of a paid order. A load_calc order's files hold only its report sheets and summary."""
+    code = order["order_code"]
+    stems = tuple(document.file_stem for document in job_type.documents)
+    only = _allowed_sheets(order, job_type)
+    if name == delivery.PDF:
+        if only is None:
+            return delivery.RenderedFile(f"{code}-permit-packet.pdf", "application/pdf", result.pdf)
+        report = packet_subset_pdf(result.pdf, stems, only)
+        return delivery.RenderedFile(f"{code}-panel-capacity-report.pdf", "application/pdf",
+                                     _with_summary(order["payload"], result, report, preview=False))
+    if name == delivery.ZIP:
+        content = packet_documents_zip(result.pdf, stems, only)
+        if only is None:
+            return delivery.RenderedFile(job_type.zip_name.replace("-demo.zip", ".zip"), "application/zip", content)
+        buffer = io.BytesIO(content)
+        with zipfile.ZipFile(buffer, "a", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(f"{capacity_summary.STEM}.pdf", _summary_pdf(order["payload"], result, preview=False))
+        return delivery.RenderedFile(f"{code}-panel-capacity-report.zip", "application/zip", buffer.getvalue())
+    if name.startswith(delivery.SHEET):
+        stem = name.removeprefix(delivery.SHEET)
+        content = (_summary_pdf(order["payload"], result, preview=False) if stem == capacity_summary.STEM
+                   else packet_subset_pdf(result.pdf, stems, frozenset({stem})))
+        return delivery.RenderedFile(f"{code}-{stem}.pdf", "application/pdf", content)
+    raise ValueError(f"Unknown packet file {name!r}")
+
+
+def _paid_info_from(order: dict[str, Any], result: PacketResult) -> dict[str, Any]:
+    """What the order page shows beside the files: the filled-in portal fields and the submission email."""
+    if order["tier"] == "load_calc":
+        return {}
+    return {"jurisdiction": result.body.get("jurisdiction"), "portal_fields": result.body.get("fields", []),
+            "submission_email": result.body.get("submission_email")}
+
+
+def _render_paid(order: dict[str, Any]) -> delivery.Rendered:
+    """Everything a paid order delivers, from one build. delivery.ensure stores this the first time."""
+    job_type, result = _paid_build(order)
+    return delivery.Rendered(
+        files={name: _paid_file(order, job_type, result, name) for name in _paid_file_names(order, job_type)},
+        info=_paid_info_from(order, result))
+
+
+def _stored_packet(order: dict[str, Any], bucket: storage.Storage) -> delivery.Manifest:
+    try:
+        return delivery.ensure(order, _render_paid, bucket)
+    except delivery.PacketUnavailable:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "Your packet's files aren't available right now. Try again in a minute.") from None
+
+
+def _freeze_quietly(order: dict[str, Any]) -> None:
+    """Store an order's packet if storage is set up. A failure is logged and left for the next touch to retry."""
+    bucket = storage.active()
+    if bucket is None:
+        return
+    try:
+        delivery.ensure(order, _render_paid, bucket)
+    except delivery.PacketUnavailable:
+        pass  # already logged by delivery.ensure
+
+
+def _paid_info(order: dict[str, Any]) -> dict[str, Any]:
+    bucket = storage.active()
+    if bucket is None:
+        return _paid_info_from(order, _paid_build(order)[1])
+    return dict(_stored_packet(order, bucket).info)
+
+
+def _deliver(order: dict[str, Any], name: str, *, inline: bool = False, counts_as_download: bool = True) -> Response:
+    """Send one paid file: a short-lived link to the stored copy, or the bytes themselves when storage is off."""
+    bucket = storage.active()
+    if bucket is None:
+        job_type, result = _paid_build(order)
+        if name not in _paid_file_names(order, job_type):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No such file")
+        item = _paid_file(order, job_type, result, name)
+        if counts_as_download:
+            _downloaded(order)
+        return Response(content=item.data, media_type=item.content_type, headers={
+            "Content-Disposition": storage.attachment_disposition(item.filename, inline), **PRIVATE_DATA})
+    manifest = _stored_packet(order, bucket)
+    if name not in manifest.files:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such file")
+    try:
+        url = delivery.download_url(manifest, name, bucket, inline=inline)
+    except delivery.PacketExpired:
+        days = retention.BY_KEY[manifest.retention_key].days
+        raise HTTPException(status.HTTP_410_GONE, (
+            f"This packet's files were deleted {days} days after it was made, as our retention policy says. "
+            f"Email {emails.support_email()} with your order link if you need it again.")) from None
+    except delivery.PacketMissing:
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, (
+            f"We couldn't find this packet's files. Email {emails.support_email()} with your order link "
+            "and we'll fix it.")) from None
+    except delivery.PacketUnavailable:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "Your packet's files aren't available right now. Try again in a minute.") from None
+    if counts_as_download:
+        _downloaded(order)
+    return RedirectResponse(url, status_code=status.HTTP_303_SEE_OTHER, headers=PRIVATE_DATA)
 
 
 @app.get("/api/orders/{access_token}/preview-pdf")
@@ -731,17 +856,8 @@ def order_preview_pages(access_token: str) -> JSONResponse:
 
 @app.get("/api/orders/{access_token}/pdf")
 def order_pdf(access_token: str) -> Response:
-    """The clean PDF, built on the fly so no file is stored. A load_calc order gets just its two sheets."""
-    order = _paid_order(access_token)
-    job_type, result = _build(order["job_slug"], order["payload"], preview=False, report_set=order["tier"] == "load_calc")
-    pdf, name = result.pdf, f'{order["order_code"]}-permit-packet.pdf'
-    only = _allowed_sheets(order, job_type)
-    if only is not None:
-        pdf = packet_subset_pdf(pdf, tuple(d.file_stem for d in job_type.documents), only)
-        pdf = _with_summary(order["payload"], result, pdf, preview=False)
-        name = f'{order["order_code"]}-panel-capacity-report.pdf'
-    _downloaded(order)
-    return _pdf_download(pdf, name)
+    """The clean combined PDF. A load_calc order gets just its two sheets and the summary."""
+    return _deliver(_paid_order(access_token), delivery.PDF)
 
 
 @app.get("/api/orders/{access_token}/documents")
@@ -749,21 +865,7 @@ def order_documents(access_token: str) -> Response:
     order = _paid_order(access_token)
     if _single_pdf_only(order["payload"]):
         raise HTTPException(status.HTTP_409_CONFLICT, "This city takes one combined PDF, not separate plan sheets")
-    job_type, result = _build(order["job_slug"], order["payload"], preview=False, report_set=order["tier"] == "load_calc")
-    stems = tuple(document.file_stem for document in job_type.documents)
-    zip_name = job_type.zip_name.replace("-demo.zip", ".zip")
-    only = _allowed_sheets(order, job_type)
-    if only is not None:
-        zip_name = f'{order["order_code"]}-panel-capacity-report.zip'
-    content = packet_documents_zip(result.pdf, stems, only)
-    if only is not None:
-        buffer = io.BytesIO(content)
-        with zipfile.ZipFile(buffer, "a", zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr(f"{capacity_summary.STEM}.pdf", _summary_pdf(order["payload"], result, preview=False))
-        content = buffer.getvalue()
-    _downloaded(order)
-    return Response(content=content, media_type="application/zip",
-                    headers={"Content-Disposition": f'attachment; filename="{zip_name}"', **PRIVATE_DATA})
+    return _deliver(order, delivery.ZIP)
 
 
 @app.get("/api/orders/{access_token}/documents/{file_stem}")
@@ -779,13 +881,7 @@ def order_document(access_token: str, file_stem: str) -> Response:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such sheet")
     if _single_pdf_only(order["payload"]):
         raise HTTPException(status.HTTP_409_CONFLICT, "This city takes one combined PDF, not separate plan sheets")
-    _, result = _build(order["job_slug"], order["payload"], preview=False, report_set=order["tier"] == "load_calc")
-    if file_stem == capacity_summary.STEM:
-        _downloaded(order)
-        return _pdf_download(_summary_pdf(order["payload"], result, preview=False), f'{order["order_code"]}-{file_stem}.pdf')
-    content = packet_subset_pdf(result.pdf, stems, frozenset({file_stem}))
-    _downloaded(order)
-    return _pdf_download(content, f'{order["order_code"]}-{file_stem}.pdf')
+    return _deliver(order, delivery.SHEET + file_stem)
 
 
 # ---- Find my order ----
@@ -1094,9 +1190,14 @@ def admin_grant_credits(request: Request, body: dict[str, Any] = Body(...)) -> d
 
 @app.get("/api/admin/orders/{order_id}/pdf", dependencies=[Depends(require_admin)])
 def admin_order_pdf(order_id: str, download: int = 0) -> Response:
-    """The order's clean packet for the reviewer. It never counts as the buyer's download."""
+    """The order's clean packet for the reviewer. It never counts as the buyer's download.
+
+    A paid or in-review order shows its stored packet, the exact file the buyer gets; opening it stores it if it
+    isn't yet. An unpaid order has no stored packet, so it is built for the look and not kept."""
     order = orders.get_by_id(order_id)
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such order")
+    if order["status"] in delivery.DELIVERABLE:
+        return _deliver(order, delivery.PDF, inline=not download, counts_as_download=False)
     _, result = _build(order["job_slug"], order["payload"], preview=False)
     return _pdf_download(result.pdf, f'{order["order_code"]}-permit-packet.pdf', inline=not download)

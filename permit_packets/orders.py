@@ -20,11 +20,11 @@ COLUMNS = (
     "job_slug", "address", "jurisdiction_key", "payload_json", "created_at",
     "paid_at", "released_at", "downloaded_at",
     "provider_order_id", "amount_cents", "source", "credit_applied_cents", "load_calc_credit_used_at",
-    "credit_source_order_id",
+    "credit_source_order_id", "packet_manifest", "packet_built_at",
 )
-TIME_COLUMNS = ("created_at", "paid_at", "released_at", "downloaded_at", "load_calc_credit_used_at")
+TIME_COLUMNS = ("created_at", "paid_at", "released_at", "downloaded_at", "load_calc_credit_used_at", "packet_built_at")
 # Columns added after the first release. Existing databases get them from _migrate.
-ADDED_COLUMNS = ("paid_at", "released_at", "downloaded_at", "load_calc_credit_used_at")
+ADDED_COLUMNS = ("paid_at", "released_at", "downloaded_at", "load_calc_credit_used_at", "packet_built_at")
 # (name, column type) of the Square and credit columns added later; the same type works in SQLite and Postgres.
 ADDED_OTHER = (
     ("provider_order_id", "TEXT"),
@@ -32,6 +32,7 @@ ADDED_OTHER = (
     ("source", "TEXT"),
     ("credit_applied_cents", "INTEGER DEFAULT 0"),
     ("credit_source_order_id", "TEXT"),
+    ("packet_manifest", "TEXT"),  # the stored packet's file list (delivery.py); set once, never changed
 )
 SOURCES = ("checkout", "preview_saved", "credit")
 LOAD_CALC_CREDIT_DAYS = 30
@@ -59,7 +60,9 @@ CREATE TABLE IF NOT EXISTS orders (
     source           TEXT,
     credit_applied_cents INTEGER DEFAULT 0,
     load_calc_credit_used_at TEXT,
-    credit_source_order_id TEXT
+    credit_source_order_id TEXT,
+    packet_manifest  TEXT,
+    packet_built_at  TEXT
 )
 """
 _FIND_SCHEMA = """
@@ -74,7 +77,8 @@ _POSTGRES_SCHEMA = _SCHEMA.replace("id               TEXT PRIMARY KEY", "id     
     "paid_at          TEXT", "paid_at          TIMESTAMPTZ").replace(
     "released_at      TEXT", "released_at      TIMESTAMPTZ").replace(
     "downloaded_at    TEXT,", "downloaded_at    TIMESTAMPTZ,").replace(
-    "load_calc_credit_used_at TEXT", "load_calc_credit_used_at TIMESTAMPTZ")
+    "load_calc_credit_used_at TEXT", "load_calc_credit_used_at TIMESTAMPTZ").replace(
+    "packet_built_at  TEXT", "packet_built_at  TIMESTAMPTZ")
 _POSTGRES_FIND_SCHEMA = _FIND_SCHEMA.replace("requested_at TEXT", "requested_at TIMESTAMPTZ")
 
 # Prepaid credit packs. SQLite flavor; _postgres_pack_schema swaps in UUID and TIMESTAMPTZ.
@@ -368,6 +372,14 @@ def mark_downloaded(order_id: str) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def set_packet_manifest(order_id: str, manifest_json: str, built_at: datetime) -> bool:
+    """Record the order's stored packet, once. True only for the one caller whose packet becomes the order's;
+    any later caller finds a packet already set and changes nothing, so a packet never changes after it is stored."""
+    postgres = bool(database_url())
+    return _run("UPDATE orders SET packet_manifest = ?, packet_built_at = ? WHERE id = ? AND packet_manifest IS NULL",
+                (manifest_json, _ts(postgres, built_at), order_id)) == 1
 
 
 def list_in_review() -> list[dict[str, Any]]:
