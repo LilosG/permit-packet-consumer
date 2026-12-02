@@ -79,6 +79,23 @@ pytest -q tests
 DEMO_PASSWORD=choose-one uvicorn app:app --reload
 ```
 
+### Dependencies
+
+Python is pinned to 3.12 in `.python-version` (Vercel and CI both read it). `requirements.txt` and `requirements-dev.txt` are exact, tested versions compiled by uv; edit the ranges in `requirements.in` / `requirements-dev.in`, never the `.txt` files. To add or upgrade a package:
+
+```
+uv pip compile requirements.in -o requirements.txt --python-version 3.12 --upgrade-package <name>
+uv pip compile requirements-dev.in -c requirements.txt -o requirements-dev.txt --python-version 3.12
+```
+
+CI runs `tools/check_locks.sh` and fails when a lock file no longer matches its `.in` file.
+
+### File storage
+
+Site photos and finished packets live in a private Cloudflare R2 bucket, reached through the S3 API (`permit_packets/storage.py`), so any S3-compatible bucket works and the app is not tied to its host. Browsers upload and download with short-lived signed URLs, so files never pass through a function body and Vercel's 4.5 MB limits do not apply. Storage is off until `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` are all set.
+
+How long files are kept is set in one place, `permit_packets/retention.py`: each retention class is a key prefix the bucket deletes after its number of days (unpaid uploads 7, paid packets 365, credit packets 730). After changing it, apply the bucket's lifecycle and CORS rules with `tools/apply_storage_rules.py` (`--check` compares without changing). An expired packet is never rebuilt from its saved inputs.
+
 One deployment serves every client. Each signs in with their own password, set in `CLIENT_PASSWORDS` as JSON (`{"erke": "...", "elc": "..."}`); `DEMO_PASSWORD` still signs in the demo client. The session carries the client key, and that client's cities, logo and job types are all they see. A packet or property lookup for a city outside their list is a 403. Client logins print no demo banner or watermark; the demo login keeps both. The dashboard is browser-stored (localStorage) and labeled as a preview. It deploys to Vercel on every push to `main`, with `CLIENT_PASSWORDS` and `DEMO_PASSWORD` set as production environment variables.
 
 ## City settings

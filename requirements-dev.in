@@ -1,0 +1,10 @@
+# Test and local-run dependencies, as ranges. Compiled against requirements.txt so tests run on the exact
+# versions production uses:
+#   uv pip compile requirements-dev.in -c requirements.txt -o requirements-dev.txt --python-version 3.12
+-r requirements.in
+pytest>=8,<9
+uvicorn>=0.30,<1
+numpy>=1.26
+pytest-xdist>=3.6
+pyyaml>=6
+moto[s3]>=5,<6
