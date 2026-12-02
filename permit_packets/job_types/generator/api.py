@@ -37,7 +37,7 @@ DOCUMENTS = (
 
 
 def to_job(request: GeneratorRequest) -> GeneratorJob:
-    fields = request.model_dump(exclude={"home", "plan", "city", "state", "jurisdiction_key", "sample_mode"})
+    fields = request.model_dump(exclude={"home", "plan", "city", "state", "jurisdiction_key", "sample_mode", "photos"})
     fields["existing_circuits"] = existing_circuits(fields["existing_circuits"])
     fields.pop("sheet_size", None)
     if request.sample_mode:

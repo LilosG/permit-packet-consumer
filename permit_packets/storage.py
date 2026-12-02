@@ -70,6 +70,16 @@ def attachment_disposition(filename: str, inline: bool = False) -> str:
     return f"{kind}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
+def failures() -> tuple[type[BaseException], ...]:
+    """The errors a storage call raises when the bucket can't be reached or refuses: catch these, not Exception."""
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    return BotoCoreError, ClientError
+
+
+_MISSING = ("404", "NoSuchKey", "NotFound")  # the error codes S3 and R2 give for an object that isn't there
+
+
 class Storage:
     """A private bucket. `client` is a boto3 S3 client; tests pass one bound to an in-process fake."""
 
@@ -86,6 +96,17 @@ class Storage:
         with response["Body"] as body:
             return body.read()
 
+    def get_or_none(self, key: str) -> bytes | None:
+        """The object's bytes, or None when there is no such object."""
+        from botocore.exceptions import ClientError
+
+        try:
+            return self.get(key)
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") in _MISSING:
+                return None
+            raise
+
     def head(self, key: str) -> StoredObject | None:
         """The object's size and type, or None when there is no such object."""
         from botocore.exceptions import ClientError
@@ -93,7 +114,7 @@ class Storage:
         try:
             response = self._client.head_object(Bucket=self.bucket, Key=key)
         except ClientError as error:
-            if error.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+            if error.response.get("Error", {}).get("Code") in _MISSING:
                 return None
             raise
         return StoredObject(key, int(response["ContentLength"]), response.get("ContentType", ""))

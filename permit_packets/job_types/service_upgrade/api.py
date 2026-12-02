@@ -44,7 +44,7 @@ DOCUMENTS = (
 
 def to_job(request: ServiceUpgradeRequest) -> ServiceJob:
     fields = request.model_dump(exclude={
-        "home", "plan", "city", "state", "jurisdiction_key", "sample_mode", "planned_loads", "electrodes",
+        "home", "plan", "city", "state", "jurisdiction_key", "sample_mode", "photos", "planned_loads", "electrodes",
     })
     fields["existing_circuits"] = existing_circuits(fields["existing_circuits"])
     fields.pop("sheet_size", None)  # applied to the finished PDF, not the job

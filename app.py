@@ -30,12 +30,13 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.exception_handlers import http_exception_handler as default_http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from permit_packets import delivery, emails, followups, orders, pages, payments, photos, pricing, retention, seo, sitedata, storage
 from permit_packets.core import capacity_summary
 from permit_packets.core.title_block import REPORT_SET, SET_NUMBERS
 from permit_packets.core.pdf_base import COMPANY_NAME, CONTRACTOR_LOGO, DEMO_MARKS
+from permit_packets.core.site_photos import SITE_PHOTOS, SitePhoto
 from permit_packets.core.preview import packet_documents_zip, packet_page_images, packet_subset_pdf
 from permit_packets.core.property_lookup import (
     AddressNotFound,
@@ -145,11 +146,12 @@ app.middleware("http")(pages.trailing_slash)
 # Each server instance counts for itself, which is enough to stop one visitor hammering the lookups and the
 # packet builds. Limits per IP per hour can be changed with RATE_LIMIT_<BUCKET> (suggest, property, preview).
 RATE_WINDOW_SECONDS = 3600
-RATE_LIMITS = {"suggest": 150, "property": 30, "preview": 12}  # suggest fires while typing, so it gets its own room
+RATE_LIMITS = {"suggest": 150, "property": 30, "preview": 12, "photos": 120}  # suggest fires while typing; a photo takes 2 calls
 RATE_MESSAGES = {
     "suggest": "You've searched a lot of addresses this hour. Please wait a bit, or type the full address.",
     "property": "You've looked up a lot of properties this hour. Please try again in a little while.",
     "preview": "You've built a lot of previews this hour. Please try again in a little while, or finish an order you have open.",
+    "photos": "You've uploaded a lot of photos this hour. Please try again in a little while.",
 }
 _hits: dict[tuple[str, str], deque[float]] = {}
 _hits_lock = threading.Lock()
@@ -327,6 +329,60 @@ def job_types() -> dict:
     return {"job_types": [_job_type_json(job_type) for job_type in REGISTRY.values()]}
 
 
+# ---- Site photos ----
+# The browser uploads each photo straight to the bucket, then asks the server to finish it (permit_packets/photos.py).
+
+class PhotoUploadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content_type: str = Field(max_length=40)
+    size_bytes: int = Field(gt=0)
+
+
+PHOTOS_OFF = "Photo uploads aren't available right now. You can build the packet without photos."
+PHOTOS_DOWN = "We couldn't reach photo storage. Try again in a minute."
+
+
+def _photo_bucket() -> storage.Storage:
+    bucket = storage.active()
+    if bucket is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, PHOTOS_OFF)
+    return bucket
+
+
+@app.post("/api/photos", dependencies=[Depends(rate_limit("photos"))])
+def start_photo_upload(body: PhotoUploadRequest) -> JSONResponse:
+    """A new photo id and the signed URL the browser PUTs the photo to, with exactly this Content-Type."""
+    bucket = _photo_bucket()
+    try:
+        photo_id, url = photos.start(bucket, body.content_type, body.size_bytes)
+    except photos.PhotoRejected as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error)) from None
+    except storage.failures():
+        log.exception("Could not sign a photo upload")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, PHOTOS_DOWN) from None
+    return JSONResponse({"id": photo_id, "upload_url": url, "content_type": body.content_type}, headers=PRIVATE_DATA)
+
+
+@app.post("/api/photos/{photo_id}/finish", dependencies=[Depends(rate_limit("photos"))])
+def finish_photo_upload(photo_id: str) -> JSONResponse:
+    """Check and clean an uploaded photo. Answers its size and a short-lived link to the cleaned copy for the thumbnail."""
+    if not photos.ID.match(photo_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "We can't find that upload")
+    bucket = _photo_bucket()
+    try:
+        finished = photos.finish(bucket, photo_id)
+        thumbnail = bucket.download_url(photos.upload_key(photo_id), "photo.jpg", "image/jpeg", inline=True)
+    except photos.PhotoRejected as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error)) from None
+    except LookupError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "We can't find that upload. Add the photo again.") from None
+    except storage.failures():
+        log.exception("Could not finish photo %s", photo_id)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, PHOTOS_DOWN) from None
+    return JSONResponse({"id": finished.id, "width": finished.width, "height": finished.height,
+                         "thumbnail_url": thumbnail}, headers=PRIVATE_DATA)
+
+
 # ---- Building a packet ----
 
 MAX_LOGO_BASE64 = 700_000
@@ -362,17 +418,54 @@ def _validated(job_type: JobType, payload: dict[str, Any]):
         raise RequestValidationError(error.errors(include_url=False)) from error
 
 
-def _build(slug: str, payload: dict[str, Any], *, preview: bool, report_set: bool = False) -> tuple[JobType, PacketResult]:
-    """Build the packet. A preview carries the PREVIEW marks; a paid packet carries none."""
+def _photo_labels(job_type: JobType, request) -> dict[str, str]:
+    """Each photo slot the request uses, and its printed label. A slot this job type doesn't offer is refused."""
+    labels: dict[str, str] = {}
+    for ref in request.photos:
+        slot = job_type.photo_slot(ref.slot)
+        if slot is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"{job_type.label} packets have no photo slot {ref.slot!r}")
+        labels[ref.slot] = slot.label
+    return labels
+
+
+def _site_photos(job_type: JobType, request, order_id: str | None) -> tuple[SitePhoto, ...]:
+    """The request's photos, read from its order's own copies or, before there is an order, from the upload area."""
+    if not request.photos:
+        return ()
+    labels = _photo_labels(job_type, request)
+    bucket = _photo_bucket()
+    try:
+        return photos.load(bucket, request.photos, order_id, labels)
+    except photos.PhotosMissing as error:
+        if order_id is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                "A photo you added has expired. Remove it and add it again.") from None
+        log.error("Order %s is missing photos %s", order_id, error)
+        raise HTTPException(status.HTTP_410_GONE, (
+            f"This order's photos are no longer stored. Email {emails.support_email()} with your order link "
+            "and we'll sort it out.")) from None
+    except storage.failures():
+        log.exception("Could not read photos for %s", order_id or "a preview")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, PHOTOS_DOWN) from None
+
+
+def _build(slug: str, payload: dict[str, Any], *, preview: bool, report_set: bool = False,
+           order_id: str | None = None) -> tuple[JobType, PacketResult]:
+    """Build the packet. A preview carries the PREVIEW marks; a paid packet carries none.
+
+    An order's build reads its photos from the order's own copies (`order_id`); any other build reads uploads."""
     job_type = _job_type(slug)
     payload = dict(payload)  # the logo is popped below, and an order's saved payload must stay whole
     payload.pop("tier", None)  # the wizard tells the preview which package is chosen; the packet itself does not care
     logo = _contractor_logo(payload)
     request = _validated(job_type, payload)
+    site_photos = _site_photos(job_type, request, order_id)
     tokens = (
         (CONTRACTOR_LOGO, CONTRACTOR_LOGO.set(logo)),
         (DEMO_MARKS, DEMO_MARKS.set(preview)),
         (COMPANY_NAME, COMPANY_NAME.set("")),
+        (SITE_PHOTOS, SITE_PHOTOS.set(site_photos)),
         *(((SET_NUMBERS, SET_NUMBERS.set(REPORT_SET)),) if report_set else ()),
     )
     try:
@@ -404,8 +497,14 @@ def _page_images(result: PacketResult) -> list[str]:
     return [base64.b64encode(page).decode() for page in packet_page_images(result.pdf)]
 
 
-def _documents_response(job_type: JobType, result: PacketResult, zip_name: str) -> Response:
-    stems = tuple(document.file_stem for document in job_type.documents)
+def _stems(result: PacketResult) -> tuple[str, ...]:
+    """The file name of each document in this packet, in page order. It can differ from the job type's list: site
+    photo sheets, a continued checklist or a reserved agency sheet add documents (core/job_inputs.build_on_sheet)."""
+    return tuple(document["file_stem"] for document in result.body["documents"])
+
+
+def _documents_response(result: PacketResult, zip_name: str) -> Response:
+    stems = _stems(result)
     return Response(
         content=packet_documents_zip(result.pdf, stems),
         media_type="application/zip",
@@ -448,7 +547,7 @@ def packet_documents(slug: str, payload: dict[str, Any] = Body(...)) -> Response
     if _single_pdf_only(payload):
         raise HTTPException(status.HTTP_409_CONFLICT, "This city takes one combined PDF, not separate plan sheets")
     job_type, result = _build(slug, payload, preview=True)
-    return _documents_response(job_type, result, job_type.zip_name)
+    return _documents_response(result, job_type.zip_name)
 
 
 # ---- Orders ----
@@ -504,6 +603,25 @@ def _checkout_url(order: dict[str, Any], request: Request) -> str:
     return url
 
 
+def _save_order(job_type: JobType, job, **fields: Any) -> dict[str, Any]:
+    """Save a new order. Its photos are first copied to the order's own folder, so they outlive the upload area."""
+    order_id = orders.new_order_id()
+    if job.photos:
+        _photo_labels(job_type, job)
+        bucket = _photo_bucket()
+        ids = [photo.id for photo in job.photos]
+        try:
+            photos.require(bucket, ids)
+            photos.promote(bucket, order_id, ids)
+        except photos.PhotosMissing:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                "A photo you added has expired. Remove it and add it again.") from None
+        except storage.failures():
+            log.exception("Could not copy photos for a new order")
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, PHOTOS_DOWN) from None
+    return orders.create_order(order_id=order_id, **fields)
+
+
 @app.post("/api/public/preview/{slug}/email", dependencies=[Depends(rate_limit("preview"))])
 def email_preview(request: Request, slug: str, body: dict[str, Any] = Body(...)) -> dict:
     email = str(body.get("customer_email") or "").strip()
@@ -517,7 +635,7 @@ def email_preview(request: Request, slug: str, body: dict[str, Any] = Body(...))
     city = jurisdiction_by_key(payload.get("jurisdiction_key"), payload.get("city"), payload.get("state"))
     tier = body.get("tier") if body.get("tier") in orders.TIERS else "instant_packet"
     _, result = _build(job_type.slug, payload, preview=True)
-    order = orders.create_order(customer_email=email, tier=tier, job_slug=job_type.slug, address=job.address, jurisdiction_key=city.key, payload=payload, source="preview_saved")
+    order = _save_order(job_type, job, customer_email=email, tier=tier, job_slug=job_type.slug, address=job.address, jurisdiction_key=city.key, payload=payload, source="preview_saved")
     status_line = "NEC 220 & engineering check: Ready for submission." if result.body.get("ready") else "NEC 220 & engineering check: Some items need attention."
     _notify(emails.draft_saved, email, _order_link(request, order), order["address"], job_type.label, result.pdf, f"{order['order_code']}-preview.pdf", status_line)
     return {"order_code": order["order_code"], "order_url": f"/order/{order['access_token']}"}
@@ -542,8 +660,8 @@ def create_order(request: Request, body: dict[str, Any] = Body(...)) -> dict:
     _contractor_logo(working)  # refuse a bad logo now, not after the customer has paid
     job = _validated(job_type, working)
     city = jurisdiction_by_key(payload.get("jurisdiction_key"), payload.get("city"), payload.get("state"))
-    order = orders.create_order(
-        customer_email=email, tier=tier, job_slug=job_type.slug, address=job.address,
+    order = _save_order(
+        job_type, job, customer_email=email, tier=tier, job_slug=job_type.slug, address=job.address,
         jurisdiction_key=city.key, payload=payload, source="checkout",
     )
     if os.environ.get("DEV_AUTO_APPROVE", "").strip().lower() == "true":
@@ -721,24 +839,25 @@ def _pdf_download(content: bytes, name: str, inline: bool = False) -> Response:
 # runs and tests) the same function's bytes are served directly.
 
 def _paid_build(order: dict[str, Any]) -> tuple[JobType, PacketResult]:
-    return _build(order["job_slug"], order["payload"], preview=False, report_set=order["tier"] == "load_calc")
+    return _build(order["job_slug"], order["payload"], preview=False, report_set=order["tier"] == "load_calc",
+                  order_id=order["id"])
 
 
-def _paid_file_names(order: dict[str, Any], job_type: JobType) -> list[str]:
+def _paid_file_names(order: dict[str, Any], job_type: JobType, result: PacketResult) -> list[str]:
     """Every file this order delivers: the combined PDF and, unless the city takes one PDF only, the ZIP and each sheet."""
     names = [delivery.PDF]
     if _single_pdf_only(order["payload"]):
         return names
     only = _allowed_sheets(order, job_type)
     stems = ([capacity_summary.STEM] if only is not None else []) + [
-        document.file_stem for document in job_type.documents if only is None or document.file_stem in only]
+        stem for stem in _stems(result) if only is None or stem in only]
     return names + [delivery.ZIP] + [delivery.SHEET + stem for stem in stems]
 
 
 def _paid_file(order: dict[str, Any], job_type: JobType, result: PacketResult, name: str) -> delivery.RenderedFile:
     """One clean file of a paid order. A load_calc order's files hold only its report sheets and summary."""
     code = order["order_code"]
-    stems = tuple(document.file_stem for document in job_type.documents)
+    stems = _stems(result)
     only = _allowed_sheets(order, job_type)
     if name == delivery.PDF:
         if only is None:
@@ -774,7 +893,7 @@ def _render_paid(order: dict[str, Any]) -> delivery.Rendered:
     """Everything a paid order delivers, from one build. delivery.ensure stores this the first time."""
     job_type, result = _paid_build(order)
     return delivery.Rendered(
-        files={name: _paid_file(order, job_type, result, name) for name in _paid_file_names(order, job_type)},
+        files={name: _paid_file(order, job_type, result, name) for name in _paid_file_names(order, job_type, result)},
         info=_paid_info_from(order, result))
 
 
@@ -809,7 +928,7 @@ def _deliver(order: dict[str, Any], name: str, *, inline: bool = False, counts_a
     bucket = storage.active()
     if bucket is None:
         job_type, result = _paid_build(order)
-        if name not in _paid_file_names(order, job_type):
+        if name not in _paid_file_names(order, job_type, result):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No such file")
         item = _paid_file(order, job_type, result, name)
         if counts_as_download:
@@ -841,7 +960,8 @@ def _deliver(order: dict[str, Any], name: str, *, inline: bool = False, counts_a
 @app.get("/api/orders/{access_token}/preview-pdf")
 def order_preview_pdf(access_token: str) -> Response:
     order = _order_or_404(access_token)
-    _, result = _build(order["job_slug"], order["payload"], preview=True, report_set=order["tier"] == "load_calc")
+    _, result = _build(order["job_slug"], order["payload"], preview=True, report_set=order["tier"] == "load_calc",
+                       order_id=order["id"])
     pdf = result.pdf
     if order["tier"] == "load_calc":
         pdf = _with_summary(order["payload"], result, pdf, preview=True)
@@ -851,7 +971,8 @@ def order_preview_pdf(access_token: str) -> Response:
 @app.get("/api/orders/{access_token}/preview-pages")
 def order_preview_pages(access_token: str) -> JSONResponse:
     order = _order_or_404(access_token)
-    _, result = _build(order["job_slug"], order["payload"], preview=True, report_set=order["tier"] == "load_calc")
+    _, result = _build(order["job_slug"], order["payload"], preview=True, report_set=order["tier"] == "load_calc",
+                       order_id=order["id"])
     pages_pdf = _with_summary(order["payload"], result, result.pdf, preview=True) if order["tier"] == "load_calc" else result.pdf
     return JSONResponse({"pages": [base64.b64encode(p).decode() for p in packet_page_images(pages_pdf)], "ready": bool(result.body.get("ready"))}, headers=PRIVATE_DATA)
 
@@ -878,9 +999,6 @@ def order_document(access_token: str, file_stem: str) -> Response:
     only = _allowed_sheets(order, job_type)
     if only is not None and file_stem not in only:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This package includes only the Panel Capacity Report")
-    stems = tuple(document.file_stem for document in job_type.documents)
-    if file_stem not in stems and not (only is not None and file_stem == capacity_summary.STEM):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such sheet")
     if _single_pdf_only(order["payload"]):
         raise HTTPException(status.HTTP_409_CONFLICT, "This city takes one combined PDF, not separate plan sheets")
     return _deliver(order, delivery.SHEET + file_stem)
@@ -1043,8 +1161,8 @@ def create_credit_order(request: Request, body: dict[str, Any] = Body(...)) -> d
     _contractor_logo(working)
     job = _validated(job_type, working)
     city = jurisdiction_by_key(payload.get("jurisdiction_key"), payload.get("city"), payload.get("state"))
-    order = orders.create_order(
-        customer_email=email, tier="instant_packet", job_slug=job_type.slug, address=job.address,
+    order = _save_order(
+        job_type, job, customer_email=email, tier="instant_packet", job_slug=job_type.slug, address=job.address,
         jurisdiction_key=city.key, payload=payload, source="credit", amount_cents=0)
     if orders.credits_available(email) > 0:
         token = orders.create_confirm_token(email, order["id"])
@@ -1201,5 +1319,5 @@ def admin_order_pdf(order_id: str, download: int = 0) -> Response:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such order")
     if order["status"] in delivery.DELIVERABLE:
         return _deliver(order, delivery.PDF, inline=not download, counts_as_download=False)
-    _, result = _build(order["job_slug"], order["payload"], preview=False)
+    _, result = _build(order["job_slug"], order["payload"], preview=False, order_id=order["id"])
     return _pdf_download(result.pdf, f'{order["order_code"]}-permit-packet.pdf', inline=not download)

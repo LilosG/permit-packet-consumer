@@ -240,11 +240,17 @@ def init_db() -> None:
         conn.close()
 
 
+def new_order_id() -> str:
+    return str(uuid.uuid4())
+
+
 def create_order(
     *, customer_email: str, tier: str, job_slug: str, address: str, jurisdiction_key: str, payload: dict[str, Any],
-    source: str = "checkout", amount_cents: int | None = None,
+    source: str = "checkout", amount_cents: int | None = None, order_id: str | None = None,
 ) -> dict[str, Any]:
-    """Save a pending_payment order and give it a short code and a secret access token."""
+    """Save a pending_payment order and give it a short code and a secret access token.
+
+    `order_id` is one from new_order_id(), for a caller that stores files under the order before saving it."""
     if tier not in TIERS:
         raise ValueError(f"Unknown tier {tier!r}")
     postgres = bool(database_url())
@@ -255,7 +261,7 @@ def create_order(
         for attempt in range(5):
             (count,) = conn.execute("SELECT COUNT(*) FROM orders").fetchone()
             order_code = f"PP-{_CODE_FLOOR + count + 1 + attempt}"
-            order_id = str(uuid.uuid4())
+            order_id = order_id or new_order_id()
             token = secrets.token_urlsafe(24)
             now = datetime.now(timezone.utc)
             values = (

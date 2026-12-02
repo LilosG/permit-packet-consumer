@@ -28,6 +28,7 @@ from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
 
 from permit_packets import retention, storage
 from permit_packets.core.schemas import MAX_SITE_PHOTOS
+from permit_packets.core.site_photos import SitePhoto
 
 ID = re.compile(r"^[0-9a-f]{32}$")
 ACCEPTED_TYPES = frozenset({"image/jpeg", "image/png", "image/heic", "image/heif", "image/webp"})
@@ -37,7 +38,6 @@ MAX_PIXELS = 60_000_000  # refuses decompression bombs before decoding them
 LONG_SIDE = 2000  # pixels: sharp at four photos to a printed sheet, small enough to keep packets light
 JPEG_QUALITY = 85
 MAX_PHOTOS = MAX_SITE_PHOTOS
-PER_SHEET = 4
 
 _heif_ready = False
 
@@ -69,10 +69,6 @@ def order_key(order_id: str, photo_id: str) -> str:
     return storage.object_key(retention.ORDER_PHOTOS, order_id, f"{_checked(photo_id)}.jpg")
 
 
-def sheet_count(photo_count: int) -> int:
-    return -(-photo_count // PER_SHEET)
-
-
 def start(bucket: storage.Storage, content_type: str, size_bytes: int) -> tuple[str, str]:
     """A new photo id and the signed URL the browser PUTs the original to."""
     if content_type not in ACCEPTED_TYPES:
@@ -84,18 +80,24 @@ def start(bucket: storage.Storage, content_type: str, size_bytes: int) -> tuple[
 
 
 def finish(bucket: storage.Storage, photo_id: str) -> Finished:
-    """Turn an uploaded original into the photo the packet prints. Finishing a finished photo changes nothing."""
+    """Turn an uploaded original into the photo the packet prints. Finishing a finished photo changes nothing.
+
+    Raises PhotoRejected for a file the packet can't use and LookupError when nothing was uploaded."""
     original = bucket.head(original_key(photo_id))
-    if original is None:
-        done = bucket.head(upload_key(photo_id))
-        if done is not None:
-            with Image.open(BytesIO(bucket.get(upload_key(photo_id)))) as image:
-                return Finished(photo_id, image.width, image.height)
-        raise LookupError(photo_id)
-    try:
+    data = None
+    if original is not None:
         if original.size > MAX_UPLOAD_BYTES:
+            bucket.delete(original_key(photo_id))
             raise PhotoRejected(f"Choose a photo under {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
-        jpeg, width, height = normalize(bucket.get(original_key(photo_id)))
+        data = bucket.get_or_none(original_key(photo_id))  # None: a second finish call got here first
+    if data is None:
+        done = bucket.get_or_none(upload_key(photo_id))
+        if done is None:
+            raise LookupError(photo_id)
+        with Image.open(BytesIO(done)) as image:
+            return Finished(photo_id, image.width, image.height)
+    try:
+        jpeg, width, height = normalize(data)
         bucket.put(upload_key(photo_id), jpeg, "image/jpeg")
     finally:
         bucket.delete(original_key(photo_id))  # kept or refused, the raw upload (with its metadata) is gone
@@ -130,8 +132,42 @@ def normalize(data: bytes) -> tuple[bytes, int, int]:
         raise PhotoRejected("That file isn't a photo we can read. Choose a JPEG, PNG, HEIC or WebP photo.") from error
 
 
-def missing(bucket: storage.Storage, keys: Iterable[str]) -> list[str]:
-    return [key for key in keys if bucket.head(key) is None]
+class PhotosMissing(LookupError):
+    """Some photos the request names aren't in storage: never finished, or past their retention."""
+
+    def __init__(self, photo_ids: list[str]) -> None:
+        super().__init__(", ".join(photo_ids))
+        self.photo_ids = photo_ids
+
+
+def key_for(photo_id: str, order_id: str | None) -> str:
+    """Where a photo is read from: its order's own copy, or the upload area for a packet with no order yet."""
+    return order_key(order_id, photo_id) if order_id else upload_key(photo_id)
+
+
+def require(bucket: storage.Storage, photo_ids: Iterable[str]) -> None:
+    """Raise PhotosMissing unless every photo is finished and still in the upload area."""
+    gone = [photo_id for photo_id in photo_ids if bucket.head(upload_key(photo_id)) is None]
+    if gone:
+        raise PhotosMissing(gone)
+
+
+def load(bucket: storage.Storage, refs: Iterable, order_id: str | None,
+         labels: dict[str, str]) -> tuple[SitePhoto, ...]:
+    """The photos to print, in the request's order. `labels` maps each slot key to its printed label."""
+    loaded: list[SitePhoto] = []
+    gone: list[str] = []
+    for ref in refs:
+        data = bucket.get_or_none(key_for(ref.id, order_id))
+        if data is None:
+            gone.append(ref.id)
+            continue
+        with Image.open(BytesIO(data)) as image:  # our own JPEG, made by normalize
+            width, height = image.size
+        loaded.append(SitePhoto(data, width, height, labels[ref.slot], ref.caption))
+    if gone:
+        raise PhotosMissing(gone)
+    return tuple(loaded)
 
 
 def promote(bucket: storage.Storage, order_id: str, photo_ids: Iterable[str]) -> None:
