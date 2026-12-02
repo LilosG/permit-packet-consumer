@@ -98,6 +98,11 @@ class Storage:
             raise
         return StoredObject(key, int(response["ContentLength"]), response.get("ContentType", ""))
 
+    def copy(self, source_key: str, key: str) -> None:
+        """Copy an object inside the bucket. The bytes never leave the bucket."""
+        self._client.copy_object(Bucket=self.bucket, Key=key, CopySource={"Bucket": self.bucket, "Key": source_key},
+                                 MetadataDirective="COPY")
+
     def delete(self, key: str) -> None:
         """Delete the object. Deleting a key that does not exist is not an error."""
         self._client.delete_object(Bucket=self.bucket, Key=key)

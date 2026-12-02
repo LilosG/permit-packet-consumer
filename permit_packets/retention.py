@@ -23,10 +23,13 @@ class RetentionClass:
 
 
 UPLOADS = RetentionClass("uploads", "uploads/", 7, "Unpaid uploads and drafts")
+# Site photos attached to an order, kept until the order is paid and its packet (with the photos printed in it)
+# is stored. An order paid after this has lost its photos; the order page says so instead of building without them.
+ORDER_PHOTOS = RetentionClass("order_photos", "order-photos/", 90, "Site photos on an order awaiting payment")
 PACKETS = RetentionClass("packets", "packets/r12/", 365, "Paid packets: Panel Capacity Report, Instant, City-Checked")
 PRO_PACKETS = RetentionClass("pro_packets", "packets/r24/", 730, "Packets paid with contractor credits")
 
-CLASSES: tuple[RetentionClass, ...] = (UPLOADS, PACKETS, PRO_PACKETS)
+CLASSES: tuple[RetentionClass, ...] = (UPLOADS, ORDER_PHOTOS, PACKETS, PRO_PACKETS)
 BY_KEY = {retention.key: retention for retention in CLASSES}
 
 # Unfinished multipart uploads (a large file cut off part way) are cleared after a day in every class.

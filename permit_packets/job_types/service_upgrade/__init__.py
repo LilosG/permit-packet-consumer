@@ -1,7 +1,7 @@
 """Residential panel and service upgrade permits."""
 from __future__ import annotations
 
-from permit_packets.job_types import JobType, Marker
+from permit_packets.job_types import JobType, Marker, PhotoSlot, PANEL_OPEN, PANEL_LABEL, METER, OTHER
 from permit_packets.job_types.service_upgrade.api import DOCUMENTS, FEATURE_PAGE, build_response
 from permit_packets.job_types.service_upgrade.schema import ServiceUpgradeRequest
 
@@ -22,5 +22,11 @@ JOB_TYPE = JobType(
     feature_page=FEATURE_PAGE,
     request_model=ServiceUpgradeRequest,
     build_response=build_response,
+    photo_slots=(
+        METER, PANEL_OPEN, PANEL_LABEL,
+        PhotoSlot("service_drop", "Service drop or lateral", "The overhead drop and mast, or where the underground lateral enters"),
+        PhotoSlot("grounding", "Grounding electrode connection", "The ground rod or water-pipe clamp and its conductor"),
+        OTHER,
+    ),
     zip_name="service-upgrade-permit-documents-demo.zip",
 )

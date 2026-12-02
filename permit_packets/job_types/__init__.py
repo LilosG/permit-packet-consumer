@@ -30,6 +30,22 @@ class Document:
 
 
 @dataclass(frozen=True)
+class PhotoSlot:
+    """A site photo the wizard asks for: what to photograph, and the label printed under it on the photo sheet."""
+    key: str
+    label: str
+    hint: str
+
+
+# Photos most permits want, whatever the job. A plan reviewer reads the existing panel from these.
+PANEL_OPEN = PhotoSlot("panel_open", "Main panel, cover off", "Breakers and bus visible, taken straight on")
+PANEL_LABEL = PhotoSlot("panel_label", "Panel label", "The manufacturer's label with the bus rating and model")
+METER = PhotoSlot("meter", "Electric meter and service entrance", "The meter, its base and where the service enters")
+WIRE_ROUTE = PhotoSlot("route", "Wire route", "Where the new wiring will run")
+OTHER = PhotoSlot("other", "Additional photo", "Anything else the reviewer should see")
+
+
+@dataclass(frozen=True)
 class PacketResult:
     """The finished PDF and the JSON the page shows beside it (everything but the page images)."""
     pdf: bytes
@@ -52,6 +68,10 @@ class JobType:
     request_model: type[BaseModel]
     build_response: Callable[[BaseModel], PacketResult]
     zip_name: str
+    photo_slots: tuple[PhotoSlot, ...] = ()  # the site photos the wizard offers, in order; all optional
+
+    def photo_slot(self, key: str) -> PhotoSlot | None:
+        return next((slot for slot in self.photo_slots if slot.key == key), None)
 
 
 # Job types import the classes above, so they come after them.

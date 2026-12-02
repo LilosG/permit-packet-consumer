@@ -32,7 +32,7 @@ from fastapi.exception_handlers import http_exception_handler as default_http_ex
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import ValidationError
 
-from permit_packets import delivery, emails, followups, orders, pages, payments, pricing, retention, seo, sitedata, storage
+from permit_packets import delivery, emails, followups, orders, pages, payments, photos, pricing, retention, seo, sitedata, storage
 from permit_packets.core import capacity_summary
 from permit_packets.core.title_block import REPORT_SET, SET_NUMBERS
 from permit_packets.core.pdf_base import COMPANY_NAME, CONTRACTOR_LOGO, DEMO_MARKS
@@ -317,6 +317,8 @@ def _job_type_json(job_type: JobType) -> dict:
         "uses_home_loads": job_type.uses_home_loads,
         "documents": [asdict(document) for document in job_type.documents],
         "feature_page": job_type.feature_page,
+        "photo_slots": [asdict(slot) for slot in job_type.photo_slots],
+        "max_photos": photos.MAX_PHOTOS,
     }
 
 

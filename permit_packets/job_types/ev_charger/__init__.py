@@ -1,7 +1,7 @@
 """Residential Level 2 EV charger permits."""
 from __future__ import annotations
 
-from permit_packets.job_types import JobType, Marker
+from permit_packets.job_types import JobType, Marker, PhotoSlot, PANEL_OPEN, PANEL_LABEL, METER, WIRE_ROUTE, OTHER
 from permit_packets.job_types.ev_charger.api import DOCUMENTS, FEATURE_PAGE, build_response
 from permit_packets.job_types.ev_charger.schema import EvChargerRequest
 
@@ -22,5 +22,10 @@ JOB_TYPE = JobType(
     feature_page=FEATURE_PAGE,
     request_model=EvChargerRequest,
     build_response=build_response,
+    photo_slots=(
+        PANEL_OPEN, PANEL_LABEL,
+        PhotoSlot("charger_location", "Charger location", "The wall or post where the charger will mount"),
+        WIRE_ROUTE, METER, OTHER,
+    ),
     zip_name="ev-permit-documents-demo.zip",
 )
