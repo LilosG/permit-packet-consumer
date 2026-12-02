@@ -57,11 +57,17 @@ def object_key(retention: RetentionClass, *parts: str) -> str:
     return retention.prefix + "/".join(parts)
 
 
-def attachment_disposition(filename: str) -> str:
-    """A Content-Disposition that downloads the file under this name in every browser (RFC 6266 and 5987)."""
+def attachment_disposition(filename: str, inline: bool = False) -> str:
+    """A Content-Disposition that saves (or, inline, shows) the file under this name in every browser (RFC 6266).
+
+    A plain ASCII name goes in `filename` alone; any other name also gets the UTF-8 `filename*` form (RFC 5987),
+    with an ASCII stand-in in `filename` for the few clients that ignore it."""
     ascii_name = unicodedata.normalize("NFKD", filename).encode("ascii", "ignore").decode("ascii")
     ascii_name = re.sub(r'[^A-Za-z0-9._ -]', "_", ascii_name).strip() or "download"
-    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
+    kind = "inline" if inline else "attachment"
+    if ascii_name == filename:
+        return f'{kind}; filename="{filename}"'
+    return f"{kind}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
 class Storage:
@@ -108,12 +114,14 @@ class Storage:
             ExpiresIn=seconds, HttpMethod="PUT",
         )
 
-    def download_url(self, key: str, filename: str, content_type: str, seconds: int = DOWNLOAD_URL_SECONDS) -> str:
-        """A signed URL that downloads the object under `filename`."""
+    def download_url(self, key: str, filename: str, content_type: str, seconds: int = DOWNLOAD_URL_SECONDS,
+                     inline: bool = False) -> str:
+        """A signed URL that downloads the object under `filename` (or, inline, opens it in the browser)."""
         _check_content_type(content_type)
         return self._client.generate_presigned_url(
             "get_object",
-            Params={"Bucket": self.bucket, "Key": key, "ResponseContentDisposition": attachment_disposition(filename),
+            Params={"Bucket": self.bucket, "Key": key,
+                    "ResponseContentDisposition": attachment_disposition(filename, inline),
                     "ResponseContentType": content_type, "ResponseCacheControl": "private, no-store"},
             ExpiresIn=seconds, HttpMethod="GET",
         )
@@ -154,6 +162,11 @@ def r2_client(account_id: str, access_key_id: str, secret_access_key: str):
 @lru_cache(maxsize=1)
 def _from_env(account_id: str, access_key_id: str, secret_access_key: str, bucket: str) -> Storage:
     return Storage(r2_client(account_id, access_key_id, secret_access_key), bucket)
+
+
+def active() -> Storage | None:
+    """The configured bucket, or None when storage is not set up. The one way the app reaches storage."""
+    return get_storage() if configured() else None
 
 
 def get_storage() -> Storage:
