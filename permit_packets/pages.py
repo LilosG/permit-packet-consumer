@@ -21,7 +21,7 @@ from markupsafe import Markup
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from starlette.requests import Request
 
-from permit_packets import content, locations, seo, sitedata
+from permit_packets import content, locations, retention, seo, sitedata
 from permit_packets import pricing as price_book  # the route function below is also called pricing
 from permit_packets import faq as faq_data
 from permit_packets.jurisdictions import KNOWN, filing_line, job_phrase
@@ -70,7 +70,8 @@ env.filters["a_an"] = lambda s: ("an " if s[:1].lower() in "aeiou" or s.startswi
 env.globals["prices_script"] = lambda: Markup(prices_script())
 env.globals.update(last_reviewed=LAST_REVIEWED, author=seo.AUTHOR, tiers=content.TIERS, pricing=price_book,
                    positioning=content.POSITIONING, guarantee=content.GUARANTEE,
-                   guarantee_not_covered=content.GUARANTEE_NOT_COVERED, guarantee_how=content.GUARANTEE_HOW)
+                   guarantee_not_covered=content.GUARANTEE_NOT_COVERED, guarantee_how=content.GUARANTEE_HOW,
+                   retention=retention)
 
 router = APIRouter()
 NO_CACHE = {"Cache-Control": "no-cache"}

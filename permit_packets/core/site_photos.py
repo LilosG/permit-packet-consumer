@@ -56,10 +56,15 @@ def sheet_titles(photo_count: int) -> list[str]:
     return [SHEET_TITLE if index == 0 else CONTINUED_SHEET_TITLE for index in range(sheet_count(photo_count))]
 
 
+DOC_TITLE = "Site photos"
+CONTINUED_DOC_TITLE = "Site photos (continued)"
+
+
 def documents(photo_count: int) -> list[dict[str, str]]:
     """The documents-list entries for the photo sheets, in packet order."""
-    return [{"file_stem": DOC_STEM if index == 0 else f"{DOC_STEM}-{index + 1}", "title": title}
-            for index, title in enumerate(sheet_titles(photo_count))]
+    return [{"file_stem": DOC_STEM if index == 0 else f"{DOC_STEM}-{index + 1}",
+             "title": DOC_TITLE if index == 0 else CONTINUED_DOC_TITLE}
+            for index in range(sheet_count(photo_count))]
 
 
 def insert_at(titles: list[str]) -> int | None:

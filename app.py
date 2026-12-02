@@ -326,7 +326,8 @@ def _job_type_json(job_type: JobType) -> dict:
 
 @app.get("/api/job-types")
 def job_types() -> dict:
-    return {"job_types": [_job_type_json(job_type) for job_type in REGISTRY.values()]}
+    return {"job_types": [_job_type_json(job_type) for job_type in REGISTRY.values()],
+            "photo_uploads": storage.active() is not None}
 
 
 # ---- Site photos ----

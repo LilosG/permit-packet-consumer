@@ -270,6 +270,27 @@ legend { margin-bottom: 8px; padding: 0; color: var(--ink); font-size: 14px; fon
 .seg-opt input:checked + span { background: #fff; color: var(--blue); box-shadow: var(--shadow-sm); }
 .who-fields { margin-top: 16px; }
 .logo-field { grid-column: 1 / -1; }
+.photos { margin-top: 24px; }
+.photos .optional { margin-left: 6px; color: var(--muted); font: 500 14px var(--text); letter-spacing: 0; }
+.photo-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+.photo-slot { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--bg); }
+.photo-slot.filled { border-style: solid; background: #fff; }
+.photo-slot-name { color: var(--ink); font-size: 14.5px; font-weight: 600; }
+.photo-slot-hint { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.photo-add { position: relative; align-self: flex-start; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; color: var(--ink); font: 500 13.5px var(--text); cursor: pointer; }
+.photo-add:hover { border-color: var(--blue); background: var(--blue-soft); }
+.photo-add:focus-within { outline: 3px solid rgba(29, 78, 216, .35); outline-offset: 2px; }
+.photo-add input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.photo-add.disabled { opacity: .45; pointer-events: none; }
+.photo-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: start; }
+.photo-thumb { width: 64px; height: 64px; border-radius: 8px; background: #e2e8f0 center / cover no-repeat; }
+.photo-item.uploading .photo-thumb { animation: photo-pulse 1.2s ease-in-out infinite; }
+.photo-item input { width: 100%; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 8px; font: 400 13.5px var(--text); }
+.photo-item .photo-state { display: block; margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+.photo-item.failed .photo-state { color: var(--red); }
+.photo-item button.link { margin-top: 2px; font-size: 12.5px; }
+@keyframes photo-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .photo-item.uploading .photo-thumb { animation: none; } }
 details { margin-top: 16px; }
 summary { cursor: pointer; font-size: 15px; font-weight: 500; }
 details.advanced { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }

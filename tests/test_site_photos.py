@@ -376,3 +376,10 @@ def test_without_photos_the_documents_are_the_job_types_own():
     for key, job_type in REGISTRY.items():
         result = build(key, {**sample(key), "sheet_size": "letter"})
         assert [d["file_stem"] for d in result.body["documents"]] == [d.file_stem for d in job_type.documents]
+
+
+def test_the_privacy_page_says_how_long_photos_and_packets_are_kept(client):
+    page = client.get("/privacy/").text
+    assert "Site photos, if you add them" in page and "Cloudflare" in page
+    for kept in (retention.UPLOADS, retention.ORDER_PHOTOS, retention.PACKETS, retention.PRO_PACKETS):
+        assert f"{kept.days} days" in page
