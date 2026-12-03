@@ -197,4 +197,4 @@ def test_no_hardcoded_old_prices_in_the_source():
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if re.search(r"\$(39|89|169)\b", line):
                 bad.append((str(path.relative_to(root)), line.strip()))
-    assert bad == [("permit_packets/templates/home.html", "<dl><div><dt>Price</dt><dd>$39+</dd></div><div><dt>Turnaround</dt><dd>Minutes</dd></div><div><dt>Best for</dt><dd>Jobs where the city only asks for a lot map</dd></div></dl>")], bad
+    assert bad == [("permit_packets/templates/home.html", "<div><dt>Price</dt><dd>$39+</dd></div>")], bad
