@@ -242,9 +242,9 @@ class Riser(Flowable):
         box(xs[3], f"PANEL {job.bus_amps} A bus",
             ["New panel", f"{job.bus_amps} A bus", "Branch circuits"])
         from permit_packets.core.cad import cad_symbol
-        cad_symbol(c, "SYM-METER", xs[1] + box_w / 2, mid, 10, label="M")
-        cad_symbol(c, "SYM-PANEL", xs[2] + box_w / 2, mid, 10, label="MAIN")
-        cad_symbol(c, "SYM-SUBPANEL", xs[3] + box_w / 2, mid, 10, label="PNL")
+        cad_symbol(c, "SYM-METER", xs[1] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="M")
+        cad_symbol(c, "SYM-PANEL", xs[2] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="MAIN")
+        cad_symbol(c, "SYM-SUBPANEL", xs[3] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="PNL")
 
         c.setStrokeColor(INK)
         c.setLineWidth(1.5)
@@ -493,7 +493,7 @@ def _site_plan(packet: ServicePacket) -> list:
     elif plan.route_points:
         legend.append(f"Meter to panel, {plan.measured_route_ft} ft measured on plan")
     if plan.lot:
-        legend.append("Dashed yellow: lot line")
+        legend.append("Red dash-dot line: property line")
     measures = [f"{_run_name(packet)}: {job.se_length_ft} ft"]
     setback = plan.distance_to_lot_line_ft(plan.markers["panel"])
     if setback is not None:

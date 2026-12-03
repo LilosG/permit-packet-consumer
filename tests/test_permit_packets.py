@@ -295,7 +295,7 @@ def test_every_lot_line_keeps_its_dimension_when_a_marker_sits_on_it():
     plan = _plan(panel=(750, 500), charger=(600, 500), route=[])
     packet = build_ev_packet(_job(plan=plan, location="attached_garage", trench_ft=0, charger_amps=40))
     text = pypdfium2.PdfDocument(render_ev_packet_pdf(packet))[2].get_textpage().get_text_bounded()
-    assert text.count("105 ft") == 4
+    assert text.count("105'") == 4
 
 
 def test_city_comes_from_the_address_and_unknown_cities_are_labeled():

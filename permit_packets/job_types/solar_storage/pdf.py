@@ -160,9 +160,9 @@ class OneLine(Flowable):
         ess_line = f"{display_number(job.battery_kwh)} kWh UL 9540 ESS" if job.battery_kwh > 0 else "NEC 690.12 Rapid Shutdown"
         box(xs[2], "SOLAR PV / ESS", [f"{display_number(job.pv_kw_dc)} kW DC Array", ess_line, f"{packet.breaker} A AC Output"])
         from permit_packets.core.cad import cad_symbol
-        cad_symbol(c, "SYM-METER", xs[0] + box_w / 2, mid, 10, label="M")
-        cad_symbol(c, "SYM-PANEL", xs[1] + box_w / 2, mid, 10, label="P")
-        cad_symbol(c, "SYM-PV-ESS", xs[2] + box_w / 2, mid, 10, label="PV")
+        cad_symbol(c, "SYM-METER", xs[0] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="M")
+        cad_symbol(c, "SYM-PANEL", xs[1] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="P")
+        cad_symbol(c, "SYM-PV-ESS", xs[2] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="PV")
 
         c.setStrokeColor(INK)
         c.setLineWidth(1.5)
