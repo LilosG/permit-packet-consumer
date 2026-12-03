@@ -757,6 +757,8 @@
       return;
     }
     show(4);
+    const emailInput = chosenTier() === 'credit' ? $('#credit-email') : $('#email');
+    if (emailInput && !emailInput.value) emailInput.focus({ preventScroll: true });
   });
 
   if ($('#save-preview-form')) {
@@ -791,21 +793,17 @@
     track('checkout_started', eventParams());
     const button = $('#pay-button');
     button.disabled = true;
-    button.textContent = 'Saving your order…';
-    const tab = window.open('', '_blank');  // opened now, while the click still counts, and pointed at Square below
+    button.textContent = 'Opening secure Square checkout…';
     try {
       const response = await api('/api/public/orders', {
         job_slug: lastType.slug, customer_email: email, tier: new FormData($('#checkout')).get('tier'), payload: lastJob, role: role(),
       });
       const order = await response.json();
-      if (tab && order.checkout_url) tab.location.href = order.checkout_url;
-      else if (tab) tab.close();
-      location.assign(order.order_url);
+      location.assign(order.checkout_url || order.order_url);
     } catch (error) {
-      if (tab) tab.close();
       payError(error.message);
       button.disabled = false;
-      button.textContent = 'Continue to Payment';
+      syncUnlockLabels();
     }
   });
 

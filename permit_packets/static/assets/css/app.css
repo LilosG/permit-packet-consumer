@@ -1838,3 +1838,7 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
   .sticky-unlock-bar .sub-copy span { display: none; }
   .checkout-box { padding: 18px; }
 }
+
+.redraft-guarantee { display: flex; flex-direction: column; gap: 3px; margin-bottom: 16px; padding: 12px 15px; border: 1px solid var(--green-line); border-radius: var(--r-sm, 10px); background: var(--green-soft); }
+.redraft-guarantee strong { color: var(--green); font: 700 14px/1.3 var(--display); }
+.redraft-guarantee span { color: var(--body); font-size: 13px; line-height: 1.4; }
