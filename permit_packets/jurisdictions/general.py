@@ -58,13 +58,12 @@ GENERAL_CHECKLISTS: dict[str, Checklist] = {
     )),
 }
 
-# What a state adds to every permit in it, on top of a city's own checklist or the general one. A city
-# that publishes no checklist gets the general NEC checklist plus the notes for its state.
+# What a state adds to every permit in it, on top of a city's own checklist or the general one.
+# Derived directly from STATE_BASE (permit_packets/jurisdictions/states.py) so there is one source of truth.
+from permit_packets.jurisdictions.states import STATE_BASE
+
 STATE_AMENDMENTS: dict[str, tuple[Note, ...]] = {
-    "CA": (
-        Note("always", "California: permit work over $1,000 can trigger smoke and CO alarm requirements. "
-                       "Confirm with the city."),
-    ),
+    code: base.amendments for code, base in STATE_BASE.items() if base.amendments
 }
 
 

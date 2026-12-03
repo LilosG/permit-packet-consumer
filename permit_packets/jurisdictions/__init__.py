@@ -231,6 +231,13 @@ def jurisdiction_for(city: str | None, state: str | None) -> Jurisdiction:
     known = KNOWN.get((name.lower(), state))
     if known:
         return known
+    from permit_packets.jurisdictions.states import state_base
+    sb = state_base(state)
+    if sb and sb.adoption_scope == "statewide":
+        return Jurisdiction(
+            key="general", name=name or "This area", state=state, known=False,
+            code_name=sb.code_name, nec_edition=sb.nec_edition, code_note=sb.code_note,
+        )
     return Jurisdiction(key="general", name=name or "This area", state=state, known=False)
 
 
