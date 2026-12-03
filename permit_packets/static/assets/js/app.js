@@ -453,6 +453,7 @@
   let creditQuoteKey = '';
   async function syncCredit() {
     const tier = chosenTier(), email = $('#email').value.trim();
+    syncUnlockLabels();
     $('#credit-email-field').hidden = tier !== 'credit';
     $('#email').closest('.field').hidden = tier === 'credit';
     if (tier === 'credit' || !EMAIL.test(email) || !TIER_PRICE[tier]) { $('#credit-summary').hidden = true; creditQuoteKey = ''; return; }
@@ -704,7 +705,7 @@
     const job = jobData();
     const type = current;
     const sample = !property;
-    $('#to-pay').textContent = sample ? 'Enter your address to order' : 'Unlock the clean packet';
+    syncUnlockLabels(sample);
     if ($('#email-capture-box')) $('#email-capture-box').hidden = sample;
     $('#build-list').innerHTML = '';
     show('building');
@@ -726,6 +727,27 @@
     }
   });
   $('#edit').addEventListener('click', () => show(2));
+  function syncUnlockLabels(sampleOverride) {
+    const sample = typeof sampleOverride === 'boolean' ? sampleOverride : lastWasSample;
+    const tier = chosenTier();
+    const price = TIER_PRICE[tier];
+    const unlockText = sample
+      ? 'Enter your address to order'
+      : (price ? `Unlock Clean Packet — $${price} →` : 'Unlock Clean Packet →');
+    ['#to-pay', '#to-pay-top', '#to-pay-sticky'].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.textContent = unlockText;
+    });
+    const payBtn = $('#pay-button');
+    if (payBtn && !payBtn.disabled) {
+      payBtn.textContent = tier === 'credit'
+        ? 'Use 1 Prepaid Credit →'
+        : (price ? `Unlock Clean Packet — $${price} →` : 'Continue to Payment →');
+    }
+  }
+  $$('.js-to-pay').forEach((btn) => btn.addEventListener('click', () => $('#to-pay').click()));
+  $$('.js-edit').forEach((btn) => btn.addEventListener('click', () => $('#edit').click()));
+  syncUnlockLabels(false);
   $('#back-preview').addEventListener('click', () => show(3));
   $('#to-pay').addEventListener('click', () => {
     $('#pay-error').hidden = true;
