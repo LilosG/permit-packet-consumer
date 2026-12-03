@@ -748,7 +748,7 @@
   $$('.js-to-pay').forEach((btn) => btn.addEventListener('click', () => $('#to-pay').click()));
   $$('.js-edit').forEach((btn) => btn.addEventListener('click', () => $('#edit').click()));
   syncUnlockLabels(false);
-  $('#back-preview').addEventListener('click', () => show(3));
+  $('#back-preview').addEventListener('click', () => show(2));
   $('#to-pay').addEventListener('click', () => {
     $('#pay-error').hidden = true;
     if (lastWasSample) {  // a sample preview can't be ordered: back to step 1, job type kept
@@ -756,10 +756,17 @@
       $('#address').focus({ preventScroll: true });
       return;
     }
-    show(4);
+    const unlockSec = $('#unlock-section');
+    if (unlockSec) unlockSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const emailInput = chosenTier() === 'credit' ? $('#credit-email') : $('#email');
-    if (emailInput && !emailInput.value) emailInput.focus({ preventScroll: true });
+    if (emailInput && !emailInput.value) setTimeout(() => emailInput.focus({ preventScroll: true }), 260);
   });
+  if ('IntersectionObserver' in window && $('#unlock-section') && $('#sticky-unlock-bar')) {
+    const stickyObserver = new IntersectionObserver((entries) => {
+      $('#sticky-unlock-bar').classList.toggle('is-hidden', entries[0].isIntersecting);
+    }, { threshold: 0.12 });
+    stickyObserver.observe($('#unlock-section'));
+  }
 
   if ($('#save-preview-form')) {
     $('#save-preview-form').addEventListener('submit', async (e) => {

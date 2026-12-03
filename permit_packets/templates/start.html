@@ -5,14 +5,13 @@
 <section class="band workspace-band" id="workspace"><div class="wrap">
   <p class="kicker">Your packet studio</p>
   <h1 class="band-title">Build your packet</h1>
-  <p class="band-sub">Four quick steps. You only pay once you've seen the finished preview.</p>
+  <p class="band-sub">Three quick steps. Review your live preview, then unlock the clean packet on the same page.</p>
   <div class="studio" id="start" data-job="{{ prefill.job_key }}" data-role="{{ prefill.role }}" data-tier="{{ prefill.tier }}" data-tier-explicit="{{ '1' if prefill.tier_explicit else '' }}" data-autolookup="{{ '1' if prefill.address else '' }}" data-job-types='{{ job_map_json }}'>
   <div class="studio-bar"><span class="live-dot" aria-hidden="true"></span><b>PACKET STUDIO</b><i>•</i><span>LIVE NEC 220 ENGINE</span><em>Free preview before you pay</em></div>
   <ol class="steps" id="steps" aria-label="Progress">
     <li data-step="1">Property &amp; Map</li>
     <li data-step="2">Project Details</li>
-    <li data-step="3">Free Preview</li>
-    <li data-step="4">Unlock &amp; Download</li>
+    <li data-step="3">Preview &amp; Unlock</li>
   </ol>
 
   <section class="sheet" data-panel="1" aria-label="Step 1: property and map">
@@ -81,7 +80,6 @@
       <label class="field">Property owner name<input name="customer" placeholder="Full name" required maxlength="120" autocomplete="name"></label>
       <div class="contents" data-job-type="ev_charger"><label class="field">Charger make and model<input name="charger_model" list="charger-models" placeholder="Pick a model to attach its data sheet, or type one" maxlength="120" autocomplete="off"><span class="pills" aria-label="Popular chargers"><button type="button" class="pill" data-fill="charger_model" data-value="Tesla Wall Connector (Gen 3)">Tesla Gen 3</button><button type="button" class="pill" data-fill="charger_model" data-value="ChargePoint Home Flex (CPH50)">ChargePoint Home Flex</button><button type="button" class="pill" data-fill="charger_model" data-value="Emporia Level 2 EV Charger">Emporia</button><button type="button" class="pill" data-fill="charger_model" data-value="Wallbox Pulsar Plus (North America)">Wallbox Pulsar Plus</button></span><datalist id="charger-models"><option value="Tesla Wall Connector (Gen 3)"></option><option value="Tesla Universal Wall Connector"></option><option value="ChargePoint Home Flex (CPH50)"></option><option value="Emporia Level 2 EV Charger"></option><option value="Wallbox Pulsar Plus (North America)"></option></datalist></label></div>
     </div>
-    <label class="flag" style="margin-top:10px"><input type="checkbox" name="sample_mode"><span>Hide the real address and parcel number on the packet (sample mode)</span></label>
     <div data-job-type="ev_charger">
     <div class="block">
       <p class="block-title">Charger</p>
@@ -464,6 +462,7 @@
         <label class="field">Panel and breaker interrupting rating (kA)<input name="equipment_aic_ka" type="number" min="1" max="200" step="1" value="10" required><span class="hint">From the utility's fault current letter or published table</span></label>
       </div>
       <label class="flag" style="margin-top:10px"><input type="checkbox" name="data_sheet_attached"><span>I'm attaching the manufacturer's data sheet myself (equipment not in the library)</span></label>
+      <label class="flag" style="margin-top:6px"><input type="checkbox" name="sample_mode"><span>Hide the real address and parcel number on the packet (sample mode)</span></label>
       <div class="grid" style="margin-top:14px">
         <label class="field">Panel location<input name="panel_location" maxlength="80" placeholder="Garage, east wall" autocomplete="off"></label>
         <label class="field" data-hide-for="service_upgrade">Panel bus rating (A)<input name="panel_bus_amps" type="number" min="60" max="800" step="1" placeholder="e.g. 200"></label>
@@ -497,7 +496,7 @@
     </details>
     <div class="error" id="job-error" role="alert" hidden></div>
     <div class="actions">
-      <button type="submit">See my free preview</button>
+      <button type="submit">Build My Packet Preview &rarr;</button>
       <button type="button" class="quiet" id="back-property">Back to the property</button>
     </div>
   </form>
@@ -511,7 +510,7 @@
   <div data-panel="3" hidden>
     <section class="sheet" aria-label="Step 3: your free preview">
       <p class="step-title">Your free preview</p>
-      <p class="lead">Review your NEC 220 results and watermarked sheets below, or unlock the clean submittal packet now.</p>
+      <p class="lead">Review your NEC 220 results and watermarked sheets below, or jump straight to unlock your clean submittal packet.</p>
       <div class="check-card" id="status"><span class="check-icon" id="status-icon" aria-hidden="true"></span><div><strong id="status-title"></strong><span id="status-note"></span></div></div>
       <div class="preview-unlock-bar" id="preview-unlock-bar">
         <div class="pub-copy">
@@ -519,8 +518,8 @@
           <span>Clean PDF, split portal ZIP &amp; AutoCAD (.dwg/.dxf) · Free 48-hr re-drafts if you need a quick tweak</span>
         </div>
         <div class="pub-actions">
-          <button type="button" class="btn-primary js-to-pay" id="to-pay-top">Unlock the clean packet</button>
-          <button type="button" class="quiet js-edit">Edit details</button>
+          <button type="button" class="btn-primary" id="to-pay">Unlock the clean packet</button>
+          <button type="button" class="quiet" id="edit">Edit details</button>
         </div>
       </div>
       <dl class="stats" id="stats"></dl>
@@ -528,43 +527,17 @@
       <ul class="plain checks" id="checks"></ul>
       <div id="flags-wrap" hidden><p class="sub">Worth a second look</p><ul class="plain notes" id="flags"></ul></div>
     </section>
+
     <section class="sheet" aria-label="Every sheet, watermarked">
       <p class="step-title">Every sheet, watermarked</p>
       <p class="lead">Tap any sheet to inspect full-size before you unlock.</p>
       <div id="pages"></div>
-      <div class="actions">
-        <button id="to-pay" type="button">Unlock the clean packet</button>
-        <button id="edit" class="quiet" type="button">Change the details</button>
-      </div>
-<div id="email-capture-box" class="save-draft-card">
-  <p class="save-draft-title">Not ready to buy yet? Email yourself this preview</p>
-  <p class="hint">We'll send a private link to your saved calculations and watermarked sheets so you can unlock them later.</p>
-  <form id="save-preview-form" class="save-draft-form">
-    <input type="email" id="draft-email" placeholder="you@example.com" required maxlength="200">
-    <button type="submit" class="btn-secondary" id="save-preview-btn">Email my preview</button>
-  </form>
-  <p class="hint" id="save-preview-msg" role="status" hidden></p>
-</div>
       <p class="note" id="not-ready" hidden>Some checks need attention. You can still order, but open "Advanced Panel &amp; Utility Specs" in the details step and fill in what's missing to clear them before you submit to the city.</p>
     </section>
-    <div class="sticky-unlock-bar" id="sticky-unlock-bar" role="region" aria-label="Unlock clean packet">
-      <div class="sub-inner">
-        <div class="sub-copy">
-          <strong>Your clean packet is ready</strong>
-          <span>Remove watermarks · Instant PDF, ZIP &amp; AutoCAD (.dwg/.dxf) · Full refund before download</span>
-        </div>
-        <div class="sub-actions">
-          <button type="button" class="quiet js-edit">Edit details</button>
-          <button type="button" class="btn-primary js-to-pay" id="to-pay-sticky">Unlock the clean packet</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div data-panel="4" hidden>
-    <section class="sheet" aria-label="Step 4: choose your package">
+    <section class="sheet unlock-sheet" id="unlock-section" aria-label="Unlock your clean packet">
       <p class="step-title">Unlock your clean packet</p>
-      <p class="lead">Select your package below. Files unlock automatically on your order page as soon as payment clears.</p>
+      <p class="lead">Select your package and enter your email. Clean files unlock automatically on your order page as soon as payment clears.</p>
       <form id="checkout" novalidate>
         <div class="plans" role="radiogroup" aria-label="Package">
           <label class="plan"><input type="radio" name="tier" value="load_calc"{% if prefill.tier_key == "load_calc" %} checked{% endif %}><span class="plan-body"><i class="badge reco" hidden>Recommended</i>{{ plan_price("load_calc") }}<span class="plan-name">{{ pricing.TIER_NAMES["load_calc"] }}</span><span class="plan-desc">{{ pricing.PANEL_REPORT_DESCRIPTION }}</span><span class="plan-perks"><span>✓ NEC Article 220 load calc PDF</span><span>✓ Panel schedule &amp; capacity audit</span><span>✓ Site photos included</span></span></span></label>
@@ -592,12 +565,34 @@
           <div class="error" id="pay-error" role="alert" hidden></div>
           <div class="actions checkout-actions">
             <button type="submit" id="pay-button">Continue to Payment</button>
-            <button type="button" class="quiet" id="back-preview">Back to preview</button>
+            <button type="button" class="quiet" id="back-preview">Edit project details</button>
           </div>
           <p class="pay-note">Payments processed securely by Square · <a href="/refund/">Full refund before you download</a> · Instant download &amp; 48-hr free re-draft</p>
         </div>
       </form>
+      <div id="email-capture-box" class="save-draft-card">
+        <p class="save-draft-title">Not ready to buy yet? Email yourself this preview</p>
+        <p class="hint">We'll send a private link to your saved calculations and watermarked sheets so you can unlock them later.</p>
+        <form id="save-preview-form" class="save-draft-form">
+          <input type="email" id="draft-email" placeholder="you@example.com" required maxlength="200">
+          <button type="submit" class="btn-secondary" id="save-preview-btn">Email my preview</button>
+        </form>
+        <p class="hint" id="save-preview-msg" role="status" hidden></p>
+      </div>
     </section>
+
+    <div class="sticky-unlock-bar" id="sticky-unlock-bar" role="region" aria-label="Unlock clean packet">
+      <div class="sub-inner">
+        <div class="sub-copy">
+          <strong>Your clean packet is ready</strong>
+          <span>Remove watermarks · Instant PDF, ZIP &amp; AutoCAD (.dwg/.dxf) · 48-hr free re-drafts</span>
+        </div>
+        <div class="sub-actions">
+          <button type="button" class="quiet js-edit">Edit details</button>
+          <button type="button" class="btn-primary js-to-pay" id="to-pay-sticky">Unlock the clean packet</button>
+        </div>
+      </div>
+    </div>
   </div>
   </div>
 </div></section>
