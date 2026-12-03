@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from permit_packets.jurisdictions import KNOWN, Jurisdiction  # noqa: E402
+from permit_packets.jurisdictions.audit import audit_jurisdiction_structure  # noqa: E402
 from permit_packets.jurisdictions.states import state_base  # noqa: E402
 
 MODULES_DIR = ROOT / "permit_packets" / "jurisdictions"
@@ -38,6 +39,8 @@ class CityAudit:
     last_verified: str
     verified_facts: int
     checklist_jobs: int
+    duplicate_items: int
+    insecure_urls: int
     missing_gaps: tuple[str, ...]
 
 
@@ -87,11 +90,15 @@ def audit_city(j: Jurisdiction) -> CityAudit:
     else:
         tier = 1
 
+    struct = audit_jurisdiction_structure(j)
     return CityAudit(
         key=j.key, city=j.name, state=j.state, tier=tier, is_stub=is_stub,
         has_state_base=has_sb, owner_verified=owner_verified,
         last_verified=j.last_verified or "-", verified_facts=verified_facts,
-        checklist_jobs=len(j.checklists), missing_gaps=missing,
+        checklist_jobs=len(j.checklists),
+        duplicate_items=len(struct.duplicates),
+        insecure_urls=len(struct.insecure_urls),
+        missing_gaps=missing,
     )
 
 
@@ -119,7 +126,7 @@ def main() -> None:
           f"Tier 2 (Rules Verified): {counts[2]} | "
           f"Tier 1 (Thin Stub): {counts[1]}")
     print("-" * 104)
-    print(f"{'TIER':<6} {'KEY':<22} {'STATE':<6} {'STUB':<5} {'OWNER':<6} {'VERIFIED':<11} {'FACTS':<8} {'JOBS':<5} {'TOP GAPS'}")
+    print(f"{'TIER':<6} {'KEY':<22} {'STATE':<6} {'STUB':<5} {'OWNER':<6} {'VERIFIED':<11} {'FACTS':<8} {'JOBS':<5} {'DUPS':<5} {'TOP GAPS'}")
     print("-" * 104)
     for a in audits:
         if args.tier and a.tier != args.tier:
@@ -128,7 +135,7 @@ def main() -> None:
         print(
             f"T{a.tier:<5} {a.key:<22} {a.state:<6} {'yes' if a.is_stub else 'no':<5} "
             f"{'yes' if a.owner_verified else 'no':<6} {a.last_verified:<11} "
-            f"{a.verified_facts:>2}/{TOTAL_CORE_FACTS:<5} {a.checklist_jobs:<5} {gaps_preview or 'complete'}"
+            f"{a.verified_facts:>2}/{TOTAL_CORE_FACTS:<5} {a.checklist_jobs:<5} {a.duplicate_items:<5} {gaps_preview or 'complete'}"
         )
 
 

@@ -261,16 +261,17 @@ def merge(files: list[tuple[str, dict]]) -> dict:
         return copy.deepcopy((verified or present or [next((v for v in values if v is not None), None)])[0])
 
     def every_verified(values) -> list:
-        """The ok=True entries from every file, in file order, de-duplicated by their item text."""
-        out, seen = [], set()
+        """The ok=True entries from every file, in file order, semantically de-duplicated."""
+        from permit_packets.jurisdictions.audit import is_duplicate_requirement
+
+        out, seen_texts = [], []
         for entries in values:
             for entry in entries or []:
                 if not isinstance(entry, dict) or not entry.get("ok"):
                     continue
-                text = str(entry.get("item") or entry.get("rule") or "")
-                key = " ".join(text.lower().split())
-                if key and key not in seen:
-                    seen.add(key)
+                text = " ".join(str(entry.get("item") or entry.get("rule") or "").split())
+                if text and not any(is_duplicate_requirement(text, prev) for prev in seen_texts):
+                    seen_texts.append(text)
                     out.append(copy.deepcopy(entry))
         return out
 
@@ -438,9 +439,13 @@ def plan_changes(city, data: dict, overrides: dict | None = None) -> tuple[dict,
         verified = requirements_for(job, data["jobs"].get(job) or {})
         if not verified:
             continue
-        base = list(city.checklist_for(job).items)
-        base_keys = {normalized(req.item) for req in base}
-        added = [req for req in verified if normalized(req.item) not in base_keys]
+        from permit_packets.jurisdictions.audit import deduplicate_requirements, is_duplicate_requirement
+
+        base = deduplicate_requirements(city.checklist_for(job).items)
+        added = []
+        for req in verified:
+            if not any(is_duplicate_requirement(req.item, prev.item) for prev in base + added):
+                added.append(req)
         combined = base + added
         if job == "service_upgrade" and not any(req.section == "surge" for req in combined):
             combined.append(SURGE_PROTECTION)
