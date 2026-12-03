@@ -126,6 +126,7 @@ def test_last_verified_prints_only_where_set():
     assert verified == {
         "atlanta-ga": "2026-11-25",
         "austin-tx": "2026-11-25",
+        "chico-ca": "2026-12-03",
         "dallas-tx": "2026-11-25",
         "el-cajon-ca": "2026-11-16",
         "henderson-nv": "2026-11-25",

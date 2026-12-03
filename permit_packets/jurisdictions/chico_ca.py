@@ -23,8 +23,9 @@ APPLIANCE_CIRCUIT = "appliance_circuit"
 
 BUILDING_URL = "https://chicoca.gov/Departments/Community-Development/Building-Division/"
 FORMS_URL = "https://chicoca.gov/Departments/Community-Development/Building-Division/Forms-Handouts-and-Policies/"
-PERMITS_ONLINE_URL = "https://chico.ca.us/__catapult_pages/9841b45d-4814-4071-91c1-f2dadb8f0387/Permits-Online.html"
-DIGITAL_URL = "https://chico.ca.us/Departments/Community-Development/Building-Division/Digital-Plan-Submittal/index.html"
+FAQS_URL = "https://chicoca.gov/Departments/Community-Development/Building-Division/Building-FAQs/index.html"
+PERMITS_ONLINE_URL = "https://chicoca.gov/eTRAKiT"
+DIGITAL_URL = "https://chicoca.gov/Departments/Community-Development/Building-Division/Digital-Plan-Submittal/index.html"
 
 RESIDENTIAL_SOURCE_LABEL = ("Chico publishes no residential {job} checklist: its Electric Service Questionnaire and "
                             "online permit types, plus the general NEC items")
@@ -77,6 +78,20 @@ def _residential(job: str, application: Requirement, *extra: Requirement, trench
 
 CHICO = Jurisdiction(
     key="chico-ca", name="Chico", state="CA", known=True,
+    last_verified="2026-12-03",
+    permit_rules_verified="2026-12-03",
+    who_may_pull=(
+        "Permits may be issued to property owners (for work on owner-occupied single-family or duplex buildings, "
+        "with an owner-builder statement), California-licensed contractors, or certified agents with a signed "
+        "Letter of Authorization from the owner."
+    ),
+    owner_may_file=True,
+    portal_url="https://chicoca.gov/eTRAKiT",
+    sources=(BUILDING_URL, FORMS_URL, FAQS_URL, DIGITAL_URL),
+    permit_required={
+        EV_CHARGER: True, SERVICE_UPGRADE: True, SUBPANEL: True,
+        APPLIANCE_CIRCUIT: True, "generator": True, "solar_storage": True,
+    },
     # Approximate extent of the city (west, south, east, north) and (lon, lat), used only to keep address suggestions
     # near Chico; the permit area still comes from the address.
     bbox=(-121.92, 39.67, -121.74, 39.81), center=(-121.8375, 39.7285),
@@ -106,5 +121,17 @@ CHICO = Jurisdiction(
         APPLIANCE_CIRCUIT: _residential(
             "240 V appliance circuit",
             _application_residential("subtype New Wiring Circuit, or Spa Single Outlet for a spa")),
+        "generator": _residential(
+            "standby generator",
+            _application_residential("subtype Generator / Transfer Switch"),
+            Requirement("Interlock kit or transfer switch UL listing and cut sheets (CEC 702.5)", "equipment"),
+            trench=True,
+        ),
+        "solar_storage": _residential(
+            "solar PV and battery storage",
+            _application_residential("subtype Residential Solar PV / Energy Storage"),
+            Requirement("Inverter UL 1741 and battery UL 9540 specification cut sheets", "equipment"),
+            Requirement("Rapid shutdown (CEC 690.12) and lockable ESS disconnect (CEC 706.15) shown", "one_line"),
+        ),
     },
 )
