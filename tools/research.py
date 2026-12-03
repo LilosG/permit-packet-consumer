@@ -286,25 +286,37 @@ JOB_WORDS = {
 }
 PERMIT_WORD = re.compile(r"permit", re.I)
 PLANS_WORD = re.compile(r"\bplans?\b|drawing|submittal|plan review|diagram", re.I)
-OWNER_WORD = re.compile(r"owner|homeowner|homestead", re.I)
+OWNER_WORD = re.compile(r"owner|homeowner|homestead|licensed electric|master electric|electrical contractor", re.I)
+
+
+JOB_URL_WORDS = {
+    "ev_charger": r"ev[-_]?charg|electric[-_]?vehicle|evse|charging[-_]?station",
+    "service_upgrade": r"service[-_]?(upgrade|change)|panel[-_]?(upgrade|change|replace)",
+    "subpanel": r"sub[-_]?panel",
+    "appliance_circuit": r"hot[-_]?tub|spa|appliance[-_]?circuit",
+    "generator": r"generator|standby|transfer[-_]?switch",
+    "solar_storage": r"solar|photovoltaic|pv[-_]|battery|energy[-_]?storage|bess",
+}
 
 
 def quote_gate(fact: str, item: dict) -> str:
-    """'' when the quote can support the fact; otherwise why not. The quote itself must name the kind of work and
-    the permit or plans, so a generic line about 'electrical work' or a fee-table fragment can never count."""
+    """'' when the quote can support the fact; otherwise why not. The quote itself must name the kind of work (or come
+    from a dedicated official page/PDF for that job) and state the permit or plan rule."""
     quote = " ".join(str(item.get("quote", "")).split())
+    url = str(item.get("url", ""))
     if len(quote.split()) < 8:
         return "quote too short to state a rule"
     if fact == "who_may_file":
         return "" if OWNER_WORD.search(quote) and PERMIT_WORD.search(quote) else \
-            "quote does not mention the owner and a permit"
+            "quote does not mention who may pull a permit"
     if fact == "code_edition":
         year = re.search(r"\b(20\d\d)\b", str(item.get("value", "")))
         if not re.search(r"NEC|National Electrical Code|NFPA 70", quote, re.I):
             return "quote does not name the electrical code"
         return "" if year and year.group(1) in quote else "the edition year is not in the quote"
     job, kind = fact.split(".")
-    if not re.search(JOB_WORDS[job], quote, re.I):
+    url_matches_job = bool(url and re.search(JOB_URL_WORDS[job], url, re.I))
+    if not (re.search(JOB_WORDS[job], quote, re.I) or url_matches_job):
         return f"quote does not name this kind of work ({JOB_NAMES[job]})"
     if kind == "permit_required" and not PERMIT_WORD.search(quote):
         return "quote does not mention a permit"
@@ -428,9 +440,12 @@ def extract(model: str, city: str, state: str, facts: list[str], pages: dict[str
             "1. Go through every question. For each one a source answers, give one fact.\n"
             "2. The quote must be copied character for character from one source, one continuous piece, 8 to 60 "
             "words. Never paraphrase, never join pieces, never add or drop words.\n"
-            "3. The quote must show the answer. When the answer comes from a list (for example the kinds of work an "
-            "electrical permit covers, or work that needs no plans), copy the list's lead-in together with the item "
-            "if they are close enough to fit, otherwise the item with the words around it.\n"
+            "3. The quote must be self-contained and show the answer: for job facts, include the specific work type "
+            "(e.g., EV charger, service/panel upgrade, subpanel, appliance circuit, generator, solar/battery) AND the "
+            "word 'permit' (for permit_required) or 'plans'/'plan review'/'drawing' (for plans_required); for "
+            "who_may_file, include who may pull the permit (homeowner/owner or licensed electrician) AND 'permit'; "
+            "for code_edition, include 'NEC'/'National Electrical Code' AND the 4-digit edition year. When the answer "
+            "comes from a list, copy the list's lead-in together with the item if they fit within 60 words.\n"
             "4. If no source answers a question, leave it out. Do not guess.\n"
             "5. value: for permit_required yes/no; for plans_required yes/no/depends; for who_may_file use "
             "owner_may_file true/false; for code_edition a short text like '2023 NEC'.\n\n"
@@ -460,13 +475,18 @@ def judge(model: str, city: str, fact: str, item: dict, context: str = "") -> tu
             f" (conditions: {item.get('conditions', '')})\nSource URL: {item.get('url')}\n"
             f"Quote: \"{item.get('quote')}\"\nPage text around the quote: \"{context}\"\n\n"
             "Does the quote, read with the page text around it, support this answer for this city?\n"
-            "- Yes only when the quote itself names this kind of work (or a clear equivalent) and states the answer "
-            "for a single-family home, or is an item in a list whose lead-in states it (work listed under an "
-            "electrical permit needs that permit; work listed as needing no plans needs none).\n"
-            "- No when the quote is a general statement about electrical or building work, covers other work "
-            "(commercial, other permit types, repairs), is a heading, a fee-table fragment, or a rule about who "
-            "may do the work rather than whether a permit or plans are needed.\n"
-            "- Do not judge whether the website is official and do not require an effective date.\n"
+            "- Yes when the quote (or the dedicated job page/list it belongs to) names this kind of work (or a clear "
+            "equivalent) and states the answer for residential / single-family work OR applies generally to all "
+            "properties without excluding single-family homes.\n"
+            "- Yes for who_may_file when the quote states whether homeowners may pull permits OR states that only "
+            "licensed electricians/contractors may pull electrical permits (statewide licensing/code rules from the "
+            "state agency apply to the city unless the text says the city is exempt).\n"
+            "- Yes for code_edition when the quote confirms the claimed NEC edition year; ignore effective_date "
+            "differences or omissions.\n"
+            "- No when the quote is only a vague catch-all about general electrical/building work without naming this "
+            "job type, applies only to commercial/non-residential work, is a bare heading, a fee-table fragment, or "
+            "only describes licensing when the question asks about permit/plans.\n"
+            "- Do not judge whether the website is official.\n"
             'Return JSON: {"supported": true/false, "reason": "<one short sentence>"}')},
     ], timeout=90)
     return bool(answer.get("supported")), str(answer.get("reason", ""))[:200]

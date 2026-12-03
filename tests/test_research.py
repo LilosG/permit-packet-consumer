@@ -196,3 +196,16 @@ def test_import_and_ship_does_not_auto_merge_by_default(monkeypatch, tmp_path):
     rs.import_and_ship(["aurora-co"], report)
     assert any("gh pr create" in c for c in cmds)
     assert not any("gh pr merge" in c for c in cmds)
+
+
+def test_quote_gate_accepts_licensed_electrician_only_and_dedicated_job_pdfs():
+    assert not rs.quote_gate("who_may_file", {
+        "value": False,
+        "quote": "Only a Massachusetts licensed electrician may obtain an electrical permit in the City.",
+        "url": "https://www.boston.gov/electrical-permits",
+    })
+    assert not rs.quote_gate("solar_storage.plans_required", {
+        "value": "yes",
+        "quote": "Submit site plan, three-line diagram, and equipment specification sheets for plan review.",
+        "url": "https://bellevuewa.gov/sites/default/files/media/pdf_document/B-10_SolarElectricPV_rooftop_sf_res.pdf",
+    })
