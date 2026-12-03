@@ -98,6 +98,7 @@ FOOTPRINT_SHIFT_FT: tuple[tuple[tuple[float, float, float, float], float, float]
     ((-111.90, 33.245, -111.78, 33.365), 6.0, 5.0),   # Chandler
     ((-117.02, 32.735, -116.90, 32.855), 4.0, -3.0),  # El Cajon
     ((-111.01, 32.356, -110.89, 32.476), 2.0, 3.0),   # Oro Valley
+    ((-121.92, 39.67, -121.74, 39.81), 4.0, 13.0),    # Chico
 )
 # AERIAL_SHIFT_FT: where a picture shows a building, relative to the parcel base. It is the aerial-to-outline
 # shift minus the outline-to-parcel shift above, so the outlines' own error drops out. The server is asked for

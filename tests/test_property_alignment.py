@@ -29,6 +29,7 @@ CASES = {
     "chandler": ("04013", "Maricopa County Assessor parcels", "Web Mercator (EPSG:3857)"),
     "san_tan_valley": ("04021", "Pinal parcels via Arizona Dept of Water Resources", "UTM 12N (EPSG:26912)"),
     "el_cajon": ("06073", "San Diego County parcels", "CA State Plane VI ft (EPSG:2230)"),
+    "chico": ("06007", "Butte County GIS parcels", "CA State Plane II ft (EPSG:2226)"),
     "oro_valley": ("04019", "Pima County parcels", "AZ Central State Plane ft (EPSG:2868)"),
     "las_vegas": ("32003", "Clark County / City of Las Vegas parcels", "NV East State Plane ft (EPSG:3421)"),
     "charlotte": ("37119", "Mecklenburg County parcels", "NC State Plane ft (EPSG:2264)"),
