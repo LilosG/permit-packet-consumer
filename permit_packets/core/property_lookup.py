@@ -204,6 +204,12 @@ COUNTIES = {
         lambda number, street: f"SITUS_ADDRESS={int(number)} AND SITUS_STREET='{_quoted(street)}'",
         lambda attributes: str(attributes.get("SITUS_ADDRESS") or ""),
     ),
+    "06007": County(
+        "https://gisportal.buttecounty.net/arcgis/rest/services/Public_Works_Internal/FeatureServer/8/query",
+        "APN", "Lot lines: Butte County GIS", "SITUS",
+        lambda number, street: f"SITUS LIKE '{_quoted(number)} %{_quoted(street.upper())}%'",
+        lambda attributes: str(attributes.get("SITUS") or "").split(" ", 1)[0],
+    ),
 }
 
 BUILDING_SEARCH_M = 90
