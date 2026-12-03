@@ -55,6 +55,7 @@
       <div class="actions">
         <a class="button cta" id="pdf">Download PDF</a>
         <a class="button quiet" id="zip" hidden>Download ZIP (individual files)</a>
+        <a class="button quiet" id="cad" hidden>Download CAD (.dxf ZIP)</a>
         <a class="button quiet" id="send-electrician" hidden>Send to your electrician</a>
       </div>
       <ul class="file-list" id="files" hidden></ul>
@@ -185,6 +186,8 @@
     $('pdf').href = order.pdf_url;
     $('zip').hidden = !order.documents_url;
     if (order.documents_url) $('zip').href = order.documents_url;
+    $('cad').hidden = !order.cad_url;
+    if (order.cad_url) $('cad').href = order.cad_url;
     $('one-pdf').hidden = Boolean(order.documents_url) || sheetsOnly;
     if (sheetsOnly) {
       $('paid').querySelector('.check-card strong').textContent = `Your ${((window.PP_PRICES || {}).tiers || {}).load_calc?.name || 'Panel Capacity Report'} is unlocked`;

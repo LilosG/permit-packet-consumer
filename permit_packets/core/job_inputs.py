@@ -82,7 +82,7 @@ def build_on_sheet(request: JobRequestBase, build, job_key: str | None = None):
                              {"file_stem": CONTINUED_DOC_STEM, "title": CONTINUED_DOC_TITLE})
             body["documents"] = documents
         body["documents"] = with_photo_documents(body["documents"], len(SITE_PHOTOS.get()))
-        return PacketResult(pdf=pdf, body=body)
+        return PacketResult(pdf=pdf, body=body, cad_zip=_cad_archive(sheet, job_key, body))
     with use_sheet(sheet), use_blank_area(city.title_sheet_blank_area_in):
         result = build(request)
         body = {**result.body, "sheet_size": sheet.key}
@@ -91,4 +91,16 @@ def build_on_sheet(request: JobRequestBase, build, job_key: str | None = None):
             documents = body["documents"]
             body["documents"] = [*documents, {"file_stem": f"{len(documents) + 1:02d}-reserved-for-dbi",
                                               "title": "Reserved for DBI"}]
-    return PacketResult(pdf=result.pdf, body=body)
+    return PacketResult(pdf=result.pdf, body=body, cad_zip=_cad_archive(sheet, job_key, body))
+
+
+def _cad_archive(sheet, job_key: str | None, body: dict) -> bytes | None:
+    from permit_packets.core.cad import CAD_SINK, dxf_files, zip_files
+
+    sink = CAD_SINK.get()
+    if sink is None or (not sink.pages and sink.panel_data is None):
+        return None
+    sink.magnification = 2.5 if sheet.key == "ansi_d" else 1.0
+    stem = f"{job_key or body.get('job_type', 'permit')}-permit"
+    dxf_map = dxf_files(sink, stem)
+    return zip_files(dxf_map) if dxf_map else None

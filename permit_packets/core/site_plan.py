@@ -124,6 +124,8 @@ class AerialSitePlan(Flowable):
         return True
 
     def _marker(self, point: Point, color, text: str) -> None:
+        from permit_packets.core.cad import cad_symbol
+
         c = self.canv
         x, y = self._xy(point)
         c.setFillColor(color)
@@ -133,6 +135,7 @@ class AerialSitePlan(Flowable):
         c.setFillColor(colors.white)
         c.setFont("Helvetica-Bold", 7.4)
         c.drawCentredString(x, y - 2.6, text)
+        cad_symbol(c, text, x, y, 8, label=text)
         self.placed.append((x - 9, y - 9, x + 9, y + 9))
 
     def _north_and_scale(self) -> None:
@@ -170,8 +173,11 @@ class AerialSitePlan(Flowable):
         c.drawString(bx + bar_pt + 13, by + 9, label)
 
     def draw(self) -> None:
+        from permit_packets.core.cad import cad_dimension, cad_layer, cad_site, cad_site_end
+
         c = self.canv
         plan = self.plan
+        cad_site(c, self.left, self.side, self.ft_per_in)
         c.saveState()
         clip = c.beginPath()
         clip.rect(self.left, 0, self.side, self.side)
@@ -185,9 +191,11 @@ class AerialSitePlan(Flowable):
         # The photo already shows the buildings, and outline data can sit a few feet off.
         if not plan.aerial_jpeg:
             for index, building in enumerate(plan.buildings):
+                cad_layer(c, "A-BLDG-OTLN")
                 c.setStrokeColor(INK)
                 c.setLineWidth(1.6 if index == plan.primary_building else 0.7)
                 self._polyline(building, close=True)
+                cad_layer(c, None)
         elif self.outline_over_aerial and plan.primary_building is not None and plan.buildings:
             # Where outlines were measured to sit on the parcels, the house is outlined over the photo.
             house = plan.buildings[plan.primary_building]
@@ -199,6 +207,7 @@ class AerialSitePlan(Flowable):
             self._polyline(house, close=True)
 
         if plan.lot:
+            cad_layer(c, "C-PROP-LINE")
             c.setStrokeColor(INK)
             c.setLineWidth(2.6)
             self._polyline(plan.lot, close=True)
@@ -207,9 +216,11 @@ class AerialSitePlan(Flowable):
             c.setDash(7, 4)
             self._polyline(plan.lot, close=True)
             c.setDash()
+            cad_layer(c, None)
 
         points = plan.route_points
         if points:
+            cad_layer(c, "E-POWR-WIRE")
             c.setStrokeColor(colors.white)
             c.setLineWidth(4.6)
             c.setLineCap(1)
@@ -220,6 +231,10 @@ class AerialSitePlan(Flowable):
                 c.setDash(8, 4)
             self._polyline(points)
             c.setDash()
+            cad_layer(c, None)
+            for seg_a, seg_b in zip(points, points[1:]):
+                if math.dist(self._xy(seg_a), self._xy(seg_b)) >= 12:
+                    cad_dimension(c, self._xy(seg_a), self._xy(seg_b), offset=4.0, layer="E-ANNO-DIMS")
 
         for marker in self.markers:
             self._marker(marker.point, marker.color, marker.letter)
@@ -236,6 +251,7 @@ class AerialSitePlan(Flowable):
             key=lambda edge: -edge.length_ft,
         )
         for edge in edges[:MAX_LOT_LABELS]:
+            cad_dimension(c, self._xy(edge.start), self._xy(edge.end), offset=5.0, layer="C-ANNO-DIMS")
             for share in LABEL_POSITIONS:
                 x, y = self._xy((
                     edge.start[0] + (edge.end[0] - edge.start[0]) * share,
@@ -244,6 +260,7 @@ class AerialSitePlan(Flowable):
                 if self._label(x, y, f"{edge.length_ft} ft"):
                     break
         c.restoreState()
+        cad_site_end(c)
         c.setStrokeColor(INK)
         c.setLineWidth(0.8)
         c.rect(self.left, 0, self.side, self.side, stroke=1, fill=0)

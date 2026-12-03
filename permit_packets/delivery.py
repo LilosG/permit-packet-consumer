@@ -32,6 +32,7 @@ log = logging.getLogger(__name__)
 MANIFEST_VERSION = 1
 PDF = "pdf"  # the combined packet
 ZIP = "zip"  # the split-file portal ZIP
+CAD = "cad"  # AutoCAD DXF drawings archive (.zip)
 SHEET = "sheet:"  # prefix of one sheet's own PDF, e.g. "sheet:05-load-calculation"
 
 
@@ -170,7 +171,7 @@ def download_url(manifest: Manifest, name: str, bucket: storage.Storage, *, inli
     return bucket.download_url(stored.key, stored.filename, stored.content_type, inline=inline)
 
 
-_OBJECT_STEMS = {PDF: "packet", ZIP: "documents"}
+_OBJECT_STEMS = {PDF: "packet", ZIP: "documents", CAD: "cad-drawings"}
 
 
 def _object_name(name: str, item: RenderedFile) -> str:

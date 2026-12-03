@@ -160,6 +160,10 @@ class OneLine(Flowable):
         if job.fuel_type:
             inlet_lines.append(f"Fuel: {FUEL_LABELS[job.fuel_type]}")
         box(xs[2], "GENERATOR / INLET", inlet_lines)
+        from permit_packets.core.cad import cad_symbol
+        cad_symbol(c, "SYM-METER", xs[0] + box_w / 2, mid, 10, label="M")
+        cad_symbol(c, "SYM-TRANSFER", xs[1] + box_w / 2, mid, 10, label="T")
+        cad_symbol(c, "SYM-GENERATOR", xs[2] + box_w / 2, mid, 10, label="G")
 
         c.setStrokeColor(INK)
         c.setLineWidth(1.5)

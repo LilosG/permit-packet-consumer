@@ -13,3 +13,4 @@ psycopg[binary]>=3.2,<4
 jinja2>=3.1,<4
 boto3>=1.35,<2
 pillow-heif>=1.0,<2  # HEIC/HEIF photos (iPhone) for the site-photo uploads
+ezdxf>=1.3,<2

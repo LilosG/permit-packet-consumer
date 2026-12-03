@@ -44,10 +44,18 @@ cryptography==51.0.0
     # via moto
 execnet==2.1.2
     # via pytest-xdist
+ezdxf==1.4.5
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 fastapi==0.165.0
     # via
     #   -c requirements.txt
     #   -r requirements.in
+fonttools==4.69.1
+    # via
+    #   -c requirements.txt
+    #   ezdxf
 h11==0.16.0
     # via
     #   -c requirements.txt
@@ -86,7 +94,10 @@ markupsafe==3.0.4
 moto==5.2.6
     # via -r requirements-dev.in
 numpy==2.5.5
-    # via -r requirements-dev.in
+    # via
+    #   -c requirements.txt
+    #   -r requirements-dev.in
+    #   ezdxf
 opentelemetry-api==1.45.3
     # via
     #   -c requirements.txt
@@ -128,6 +139,10 @@ pydantic-core==2.50.5
     #   pydantic
 pygments==2.21.0
     # via pytest
+pyparsing==3.3.3
+    # via
+    #   -c requirements.txt
+    #   ezdxf
 pypdf==6.21.4
     # via
     #   -c requirements.txt
@@ -177,6 +192,7 @@ typing-extensions==4.16.0
     # via
     #   -c requirements.txt
     #   anyio
+    #   ezdxf
     #   fastapi
     #   opentelemetry-api
     #   psycopg

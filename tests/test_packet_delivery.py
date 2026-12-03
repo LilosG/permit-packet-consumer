@@ -124,7 +124,7 @@ def test_the_first_look_after_payment_stores_the_whole_packet(client, bucket, re
     assert manifest is not None and renders["n"] == 1
     row = orders.get_by_token(order["access_token"])
     stems = [document.file_stem for document in app_module._job_type("ev-charger").documents]
-    assert set(manifest.files) == {delivery.PDF, delivery.ZIP, *(delivery.SHEET + stem for stem in stems)}
+    assert set(manifest.files) == {delivery.PDF, delivery.CAD, delivery.ZIP, *(delivery.SHEET + stem for stem in stems)}
     prefix = f"packets/r12/{row['id']}/{manifest.build_id}/"
     assert objects(bucket) == sorted(stored.key for stored in manifest.files.values())
     assert all(key.startswith(prefix) for key in objects(bucket))
@@ -264,7 +264,7 @@ def test_a_one_pdf_city_stores_only_the_combined_pdf(client, bucket):
     token = order["access_token"]
     view = client.get(f"/api/orders/{token}").json()
     assert view["documents_url"] is None
-    assert set(manifest_of(order).files) == {delivery.PDF}
+    assert set(manifest_of(order).files) == {delivery.PDF, delivery.CAD}
     assert client.get(f"/api/orders/{token}/documents").status_code == 409
     assert client.get(f"/api/orders/{token}/documents/05-load-calculation").status_code == 409
     followed(bucket, client.get(f"/api/orders/{token}/pdf"))

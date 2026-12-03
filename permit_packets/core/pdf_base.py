@@ -170,7 +170,10 @@ def collect_page_titles():
         PAGE_TITLES.reset(token)
 
 
-class NumberedCanvas(Canvas):
+from permit_packets.core.cad import CAD_SINK, CadPage, CadRecording, _sanitize_meta
+
+
+class NumberedCanvas(CadRecording, Canvas):
     """Holds each page until the end, so the title block can say the real page count."""
 
     def __init__(self, *args, block: TitleBlock, sheet: Sheet, **kwargs) -> None:
@@ -179,10 +182,24 @@ class NumberedCanvas(Canvas):
         self._block = block
         self._sheet = sheet
         self._sheet_title = ""
+        self._cad_init()
 
     def showPage(self) -> None:
         self._pages.append(dict(self.__dict__))
+        sink = CAD_SINK.get()
+        if sink is not None and getattr(self, "_cad_on", False):
+            sink.pages.append(
+                CadPage(
+                    title=self._sheet_title,
+                    ops=list(self._cad_ops),
+                    size=(float(self._sheet.width), float(self._sheet.height)),
+                    site=dict(self._cad_site) if self._cad_site else None,
+                    dimensions=list(self._cad_dimensions),
+                    title_meta=_sanitize_meta(self._block),
+                )
+            )
         self._startPage()
+        self._cad_reset()
 
     def save(self) -> None:
         total = len(self._pages)

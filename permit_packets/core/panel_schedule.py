@@ -139,6 +139,17 @@ def panel_schedule_page(panels: list[tuple[str, list[ScheduleRow]]], *, entered:
         story.append(_p(spaces_note, BODY))
         story.append(Spacer(1, 4))
     story.append(_p(DIRECTORY_NOTE, SMALL))
-    # One sheet however many circuits or panels: a long directory shrinks to fit.
+    from permit_packets.core.cad import CAD_SINK, PanelData
+
     sheet = current_sheet()
+    sink = CAD_SINK.get()
+    if sink is not None:
+        sink.panel_data = PanelData(
+            panels=list(panels),
+            header=list(header) if header else None,
+            entered=entered,
+            landscape=sheet.landscape,
+            spaces_note=spaces_note,
+        )
+    # One sheet however many circuits or panels: a long directory shrinks to fit.
     return [KeepInFrame(sheet.content_w, sheet.content_h - 4, story, mode="shrink")]

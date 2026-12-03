@@ -227,6 +227,12 @@ class OneLine(Flowable):
         box(appliance_x, "APPLIANCE",
             [sentence_case(_appliance(packet)), f"{display_amps(packet.load_amps)} A, 240 V",
              f"{round(packet.load_amps * 240):,} VA"])
+        from permit_packets.core.cad import cad_symbol
+        cad_symbol(c, "SYM-METER", xs[0] + box_w / 2, mid, 10, label="M")
+        cad_symbol(c, "SYM-PANEL", xs[1] + box_w / 2, mid, 10, label="P")
+        if job.has_disconnect:
+            cad_symbol(c, "SYM-DISCONNECT", 290 + box_w / 2, mid, 10, label="D")
+        cad_symbol(c, "SYM-LOAD", appliance_x + box_w / 2, mid, 10, label="A")
         xs.append(appliance_x)
 
         c.setStrokeColor(INK)
