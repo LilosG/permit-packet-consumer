@@ -205,3 +205,14 @@ def test_unsubscribe_page_adds_an_optout(client, env):
     assert orders.is_opted_out("buyer@example.com")
     bad = client.get("/email/unsubscribe?token=nope")
     assert bad.status_code == 200 and not orders.is_opted_out("nope@example.com")
+
+def test_followups_highlight_48h_redraft_autocad_and_never_say_60_days(outbox, env):
+    order = make_order(source="preview_saved")
+    followups.run(now=at(order, hours=1, seconds=1))
+    followups.run(now=at(order, hours=24, seconds=1))
+    followups.run(now=at(order, hours=72, seconds=1))
+    bodies = [text for _, _, text, _ in outbox]
+    assert all("60 days" not in b for b in bodies)
+    assert "within 48 hours" in bodies[0] and "AutoCAD (.dwg + .dxf)" in bodies[0]
+    assert "within 48 hours" in bodies[1] and "CAD drafter" in bodies[1]
+    assert "/pro-credits/" in bodies[2] and "AutoCAD (.dwg + .dxf)" in bodies[2]

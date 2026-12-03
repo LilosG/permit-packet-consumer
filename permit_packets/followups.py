@@ -42,29 +42,42 @@ def _guarantee_refund() -> str:
     return "Full refund if you ask before downloading your clean packet."
 
 
+def _pro_credits_line(now: datetime.datetime) -> str:
+    starter_credits = pricing.pack_credits(pricing.STARTER_PACK, now)
+    starter_price = pricing.money(pricing.pack_price(pricing.STARTER_PACK, now))
+    return (
+        f"Licensed electrician or contractor pulling multiple permits? Grab {starter_credits} Instant Permit Packets "
+        f"for {starter_price} (each with your license # in the title block, site photo sheets, and AutoCAD .dwg + .dxf files) "
+        f"at {seo.public_base_url()}/pro-credits/."
+    )
+
+
 def _followup_copy(order: dict, kind: str, now: datetime.datetime) -> tuple[str, list[str], str, str]:
     """(subject, paragraphs, link, link_label) for one follow-up."""
     address = order["address"]
     if kind == "preview_1h":
         return ("Your permit packet preview is saved",
-                [f"Your preview for {address} is saved. It's the real packet with a watermark. Unlock the clean files any time:",
-                 "If your city rejects the packet because of an error in it, we re-draft it free."],
-                _order_url(order), "Open your saved preview")
+                [f"Your preview for {address} is saved. Unlocking removes the watermark immediately and gives you the combined submittal PDF, split-file portal ZIP, labeled site photo sheets, editable AutoCAD (.dwg + .dxf) files, and your city's portal copy-paste fields.",
+                 "If your city rejects the packet because of an error in it, send us the plan-check comments and we'll re-draft it free within 48 hours."],
+                _order_url(order), "Unlock your clean packet")
     if kind == "preview_24h":
         return ("What happens after you download",
-                [content.POSITIONING, content.GUARANTEE, _guarantee_refund()],
-                _order_url(order), "Open your order")
+                [f"Instead of waiting 3–7 days and paying $300–$500+ to an outside CAD drafter, your packet for {address} is already built—including the GIS site plan, single-line diagram, NEC 220 load calc, UL cut sheets, site photo sheets, and editable AutoCAD (.dwg + .dxf) files.",
+                 content.POSITIONING, content.GUARANTEE, _guarantee_refund()],
+                _order_url(order), "Open your saved packet")
     if kind == "preview_72h":
         return ("Launch pricing ends Dec 31",
-                [pricing.resolve("Complete permit packets are {price:instant_packet} (regularly {regular:instant_packet}) through Dec 31.", now)],
+                [pricing.resolve("Complete permit packets—including the full submittal PDF, split portal ZIP, site photo sheets, and editable AutoCAD (.dwg + .dxf) files—are {price:instant_packet} (regularly {regular:instant_packet}) through Dec 31.", now),
+                 _pro_credits_line(now)],
                 _order_url(order), "Unlock your packet")
     if kind == "checkout_1h":
         return ("Your checkout is still open",
-                [f"You started checking out for {address}. Your packet is ready to unlock:"],
+                [f"Your permit packet for {address} is ready to unlock. As soon as checkout clears, you can download the clean PDF, split-file portal ZIP, site photo sheets, and editable AutoCAD (.dwg + .dxf) files."],
                 _pay_url(order), "Resume checkout")
     # checkout_24h
     return ("Your checkout is still open",
-            [f"You started checking out for {address}. Your packet is ready to unlock:", content.GUARANTEE],
+            [f"Your packet for {address} is still waiting—ready to download in seconds with the clean PDF, site photo sheets, and editable AutoCAD (.dwg + .dxf) files instead of waiting days on a $300–$500+ CAD drafter.",
+             content.GUARANTEE],
             _pay_url(order), "Resume checkout")
 
 
@@ -130,7 +143,8 @@ def _review_for(order: dict, now: datetime.datetime, counts: dict[str, int], sen
     paragraphs = [
         f"Did your packet help with {order['address']}? A short review helps other homeowners and electricians find us.",
         review_url,
-        "If the city rejected it because of an error in the packet, reply with the plan-check comments and we'll re-draft it free.",
+        "If the city rejected it because of an error in the packet, reply with the plan-check comments and we'll re-draft it free within 48 hours.",
+        f"Pulling more permits this year? Save per job with prepaid Pro Credits: {seo.public_base_url()}/pro-credits/",
     ]
     if emails.send_followup(order["customer_email"], subject, paragraphs, None, ""):
         orders.record_email_event(order["id"], "review_7d", now)

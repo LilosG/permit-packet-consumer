@@ -156,8 +156,8 @@ def test_guarantee_text_is_verbatim(client, path):
     assert content.GUARANTEE_HOW in page
     assert content.GUARANTEE == (
         "If your city rejects the packet because of an error in it, like a wrong calculation, a drawing mistake, "
-        "or an item from the city's checklist we missed, send us the plan-check comments within 60 days and we'll "
-        "re-draft it free.")
+        "or an item from the city's checklist we missed, send us the plan-check comments and we'll "
+        "re-draft it free within 48 hours.")
 
 
 def test_guarantee_on_home_and_pricing_and_city_changes_answer(client):

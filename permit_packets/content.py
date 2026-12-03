@@ -17,15 +17,15 @@ from permit_packets import pricing
 POSITIONING = "We make the packet. You, or your licensed electrician if your city requires one, sign and submit it."
 GUARANTEE = (
     "If your city rejects the packet because of an error in it, like a wrong calculation, a drawing mistake, or an "
-    "item from the city's checklist we missed, send us the plan-check comments within 60 days and we'll re-draft it free.")
+    "item from the city's checklist we missed, send us the plan-check comments and we'll re-draft it free within 48 hours.")
 GUARANTEE_NOT_COVERED = (
     "A rejection because your city requires a licensed electrician to sign or file; details you entered wrong "
     "(panel size, run length, equipment); or a job that changed after the packet was made. Your city always makes "
     "the final decision.")
 GUARANTEE_HOW = "Email hello@myelectricalpermit.com with your order link and the plan-check comments."
 CITY_CHANGES_ANSWER = (
-    "If the city rejects your packet because of an error in it, send us the plan-check comments within 60 days and "
-    "we'll re-draft it free. Who signs and submits follows your city's rules: you, if your city lets owners file for "
+    "If the city rejects your packet because of an error in it, send us the plan-check comments and "
+    "we'll re-draft it free within 48 hours. Who signs and submits follows your city's rules: you, if your city lets owners file for "
     "their own work, or your licensed electrician if it doesn't.")
 
 TIERS = (  # (key, display name, one-line description, most popular); prices come from pricing.py

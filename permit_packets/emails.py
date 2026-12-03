@@ -94,6 +94,8 @@ def paid_ready(order: dict[str, Any], link: str) -> bool:
     paragraphs = [f"Thanks for your payment. {what} ready to download for {order['address']}."]
     if order["tier"] == "load_calc" and (order.get("amount_cents") or 0) > 0:
         paragraphs.append(credit_line(order["amount_cents"] / 100))
+    elif order["tier"] != "load_calc":
+        paragraphs.append("Your order page includes the combined PDF, split-file portal ZIP, editable AutoCAD (.dwg + .dxf) drawings, and copy-paste portal fields for your city.")
     return _send(order["customer_email"], "Your packet is ready to download", paragraphs, link, "Download from your order page")
 
 
@@ -144,7 +146,7 @@ def draft_saved(to_email: str, link: str, address: str, job: str, pdf_bytes: byt
     paras = [f"We saved your free watermarked preview for {address}."]
     if summary:
         paras.append(summary)
-    paras.append("Your watermarked preview PDF is attached, and you can view all sheets or unlock the clean, unwatermarked packet anytime using the link below.")
+    paras.append("Your watermarked preview PDF is attached. Unlock anytime to remove the watermark and download the clean submittal PDF, split-file portal ZIP, site photo sheets, and editable AutoCAD (.dwg + .dxf) files.")
     text, html = _compose(paras, link, "View saved preview & unlock clean PDF")
     atts = [{"filename": filename, "content": base64.b64encode(pdf_bytes).decode()}] if pdf_bytes else None
     return send(to_email, f"Your {job} permit packet preview: {address}", text, html, attachments=atts)
