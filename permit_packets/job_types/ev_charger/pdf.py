@@ -193,11 +193,11 @@ class OneLine(Flowable):
             [f"{job.charger_amps} A Level 2", f"{packet.charger_va:,} VA", "UL listed"])
         xs.append(charger_x)
         from permit_packets.core.cad import cad_symbol
-        cad_symbol(c, "SYM-METER", xs[0] + box_w / 2, mid, 10, label="M")
-        cad_symbol(c, "SYM-PANEL", xs[1] + box_w / 2, mid, 10, label="P")
+        cad_symbol(c, "SYM-METER", xs[0] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="M")
+        cad_symbol(c, "SYM-PANEL", xs[1] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="P")
         if packet.disconnect_amps:
-            cad_symbol(c, "SYM-DISCONNECT", 290 + box_w / 2, mid, 10, label="D")
-        cad_symbol(c, "SYM-EVSE", charger_x + box_w / 2, mid, 10, label="EV")
+            cad_symbol(c, "SYM-DISCONNECT", 290 + box_w - 10, mid + box_h / 2 - 10, 6.5, label="D")
+        cad_symbol(c, "SYM-EVSE", charger_x + box_w - 10, mid + box_h / 2 - 10, 6.5, label="EV")
 
         c.setStrokeColor(INK)
         c.setLineWidth(1.5)
@@ -540,7 +540,7 @@ def _site_plan(packet: EvPacket) -> list:
     route = f"New circuit {'underground' if job.trench_ft else 'route'}, {plan.measured_route_ft} ft measured on plan"
     legend.append(route)
     if plan.lot:
-        legend.append("Dashed yellow: lot line")
+        legend.append("Red dash-dot line: property line")
     measures = [f"Wire run with rises: {job.run_ft} ft"]
     setback = plan.distance_to_lot_line_ft(plan.markers["charger"])
     if setback is not None:

@@ -125,8 +125,8 @@ def test_the_scale_bar_is_as_long_as_the_stated_scale_says(key, size):
     result = build(key, payload)
     stated, bar, side, text = _scale_bar_and_plan(result.pdf, 2)
     assert f"Scale 1 in = {stated} ft when printed at 100%" in text
-    # The bar is labelled with the feet one printed inch covers, so it must be one inch long.
-    assert bar == pytest.approx(72, abs=1.5), f"scale bar is {bar:.1f} pt"
+    # The bar is labelled 0, one printed inch of ground and two, so it must be exactly two inches long.
+    assert bar == pytest.approx(144, abs=1.5), f"scale bar is {bar:.1f} pt"
     # And the plan itself must cover exactly the ground the request's scale was made for.
     extent_ft = scale * PLAN_WIDTH_IN
     assert side is not None

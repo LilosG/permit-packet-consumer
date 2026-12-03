@@ -12,17 +12,24 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import Flowable, Spacer, Table, TableStyle
 
 from permit_packets.core.layout import print_magnification, Sheet, current_sheet
-from permit_packets.core.property_plan import PLAN_UNITS, PLAN_WIDTH_IN, Point, PropertyPlan
+from permit_packets.core.cad import cad_unrecorded
+from permit_packets.core.property_plan import PLAN_UNITS, PLAN_WIDTH_IN, Point, PropertyPlan, centroid
 
 INK = colors.HexColor("#15212c")
 COPPER = colors.HexColor("#c8682a")
-LOT = colors.HexColor("#ffd84d")
-PAPER = colors.HexColor("#eef1f3")
+PROPERTY_LINE = colors.HexColor("#b4372b")
+LOT_TINT = colors.HexColor("#3f9d5a")
+BUILDING_FILL = colors.HexColor("#d3e3f6")
+BUILDING_LINE = colors.HexColor("#3c6ea8")
 PLAN_PT = PLAN_WIDTH_IN * inch
-MAX_LOT_LABELS = 12
-MIN_LOT_LABEL_FT = 12
+MAX_LOT_LABELS = 24
+MIN_LOT_LABEL_FT = 8
 # Where along a lot line its dimension can go, tried in order so markers don't hide it.
 LABEL_POSITIONS = (0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9)
+AERIAL_WASH = 0.32  # white laid over the photo so the linework reads first, as on a screened survey base
+DIMENSION_OFFSET = 9.0  # points between a lot line and its dimension text, on the side away from the lot
+TICK = 3.2  # half-length of the 45-degree tick marking each end of a dimensioned lot line
+LABEL_SIZE = 7.6
 
 
 HEADING_ALLOWANCE = 58.0  # page heading, spacers and the credit line, above and below the plan
@@ -104,6 +111,56 @@ class AerialSitePlan(Flowable):
             path.close()
         self.canv.drawPath(path, stroke=1, fill=0)
 
+    def _path(self, points: list[Point], *, close: bool):
+        path = self.canv.beginPath()
+        path.moveTo(*self._xy(points[0]))
+        for point in points[1:]:
+            path.lineTo(*self._xy(point))
+        if close:
+            path.close()
+        return path
+
+    def _inside_frame(self, box: tuple[float, float, float, float]) -> bool:
+        return box[0] >= self.left + 3 and box[2] <= self.left + self.side - 3 and box[1] >= 3 and box[3] <= self.side - 3
+
+    def _along(self, x: float, y: float, angle: float, text: str, *, bold: bool = False) -> bool:
+        """Text centred on (x, y) and turned to `angle` degrees (kept upright), on a white halo. Placed only where
+        it is inside the plan and clear of everything already placed."""
+        c = self.canv
+        font = "Helvetica-Bold" if bold else "Helvetica"
+        width, height = stringWidth(text, font, LABEL_SIZE), LABEL_SIZE
+        if angle > 90:
+            angle -= 180
+        elif angle < -90:
+            angle += 180
+        cos, sin = abs(math.cos(math.radians(angle))), abs(math.sin(math.radians(angle)))
+        half_w = (width * cos + height * sin) / 2 + 2
+        half_h = (width * sin + height * cos) / 2 + 2
+        box = (x - half_w, y - half_h, x + half_w, y + half_h)
+        if not self._inside_frame(box) or any(
+            box[0] < b[2] and box[2] > b[0] and box[1] < b[3] and box[3] > b[1] for b in self.placed
+        ):
+            return False
+        self.placed.append(box)
+        c.saveState()
+        c.translate(x, y)
+        c.rotate(angle)
+        with cad_unrecorded(c):
+            c.setFillColor(colors.white)
+            c.setFillAlpha(0.88)
+            c.rect(-width / 2 - 2, -height / 2 - 1.2, width + 4, height + 2.4, stroke=0, fill=1)
+            c.setFillAlpha(1)
+        c.setFillColor(INK)
+        c.setFont(font, LABEL_SIZE)
+        c.drawCentredString(0, -LABEL_SIZE * 0.35, text)
+        c.restoreState()
+        return True
+
+    def _tick(self, at: Point) -> None:
+        """An architect's 45-degree tick at one end of a dimensioned line."""
+        x, y = self._xy(at)
+        self.canv.line(x - TICK, y - TICK, x + TICK, y + TICK)
+
     def _label(self, x: float, y: float, text: str, *, bold: bool = False) -> bool:
         c = self.canv
         font = "Helvetica-Bold" if bold else "Helvetica"
@@ -128,49 +185,75 @@ class AerialSitePlan(Flowable):
 
         c = self.canv
         x, y = self._xy(point)
-        c.setFillColor(color)
-        c.setStrokeColor(colors.white)
-        c.setLineWidth(1.3)
-        c.circle(x, y, 8, stroke=1, fill=1)
-        c.setFillColor(colors.white)
-        c.setFont("Helvetica-Bold", 7.4)
-        c.drawCentredString(x, y - 2.6, text)
+        with cad_unrecorded(c):  # CAD carries the device block below in place of the dot and letter
+            c.setFillColor(color)
+            c.setStrokeColor(colors.white)
+            c.setLineWidth(1.3)
+            c.circle(x, y, 8, stroke=1, fill=1)
+            c.setFillColor(colors.white)
+            c.setFont("Helvetica-Bold", 7.4)
+            c.drawCentredString(x, y - 2.6, text)
         cad_symbol(c, text, x, y, 8, label=text)
         self.placed.append((x - 9, y - 9, x + 9, y + 9))
 
     def _north_and_scale(self) -> None:
         c = self.canv
-        x0, top = self.left + 8, self.side - 8
+        # North arrow: a circle with a half-filled arrow and N above it, top left of the plan.
+        cx, cy, r = self.left + 22, self.side - 30, 11
         c.setFillColor(colors.white)
+        c.setFillAlpha(0.92)
         c.setStrokeColor(INK)
         c.setLineWidth(0.4)
-        c.roundRect(x0, top - 38, 24, 38, 2, stroke=1, fill=1)
+        c.roundRect(cx - 16, cy - 18, 32, 44, 2, stroke=1, fill=1)
+        c.setFillAlpha(1)
+        c.setLineWidth(0.7)
+        c.circle(cx, cy, r, stroke=1, fill=0)
         c.setFillColor(INK)
-        path = c.beginPath()
-        path.moveTo(x0 + 12, top - 6)
-        path.lineTo(x0 + 17, top - 26)
-        path.lineTo(x0 + 12, top - 21)
-        path.lineTo(x0 + 7, top - 26)
-        path.close()
-        c.drawPath(path, stroke=0, fill=1)
-        c.setFont("Helvetica-Bold", 7.5)
-        c.drawCentredString(x0 + 12, top - 35, "N")
-
-        scale = self.ft_per_in
-        bar_ft = scale
-        bar_pt = inch
-        bx, by = self.left + 8, 8
-        label = scale_text(scale)
+        east = c.beginPath()
+        east.moveTo(cx, cy + r + 2)
+        east.lineTo(cx + 5.5, cy - r + 3)
+        east.lineTo(cx, cy - r + 7)
+        east.close()
+        c.drawPath(east, stroke=0, fill=1)
+        west = c.beginPath()
+        west.moveTo(cx, cy + r + 2)
+        west.lineTo(cx - 5.5, cy - r + 3)
+        west.lineTo(cx, cy - r + 7)
+        west.close()
         c.setFillColor(colors.white)
-        c.roundRect(bx, by, bar_pt + max(88, 20 + stringWidth(label, "Helvetica-Bold", 7.2)), 24, 2, stroke=1, fill=1)
+        c.drawPath(west, stroke=1, fill=1)
         c.setFillColor(INK)
-        c.rect(bx + 7, by + 7, bar_pt / 2, 4, stroke=0, fill=1)
-        c.rect(bx + 7 + bar_pt / 2, by + 7, bar_pt / 2, 4, stroke=1, fill=0)
-        c.setFont("Helvetica", 6.8)
-        c.drawString(bx + 7, by + 14, "0")
-        c.drawRightString(bx + 7 + bar_pt, by + 14, f"{bar_ft} ft")
+        c.setFont("Helvetica-Bold", 8)
+        c.drawCentredString(cx, cy + r + 5, "N")
+        self.placed.append((cx - 16, cy - 18, cx + 16, cy + 26))
+
+        # Graphic scale: four alternating segments over two printed inches, labelled 0, one inch, two inches.
+        scale = self.ft_per_in
+        printed = _magnified(scale)
+        label = f"SCALE: {scale_text(scale)}"
+        segment = inch / 2
+        bx, by = self.left + 8, 8
+        box_w = max(2 * inch + 26, stringWidth(label, "Helvetica-Bold", 7.2) + 16)
+        c.setFillColor(colors.white)
+        c.setFillAlpha(0.92)
+        c.setStrokeColor(INK)
+        c.setLineWidth(0.4)
+        c.roundRect(bx, by, box_w, 36, 2, stroke=1, fill=1)
+        c.setFillAlpha(1)
+        x0, y0 = bx + 10, by + 10
+        for i in range(4):
+            c.setFillColor(INK if i % 2 == 0 else colors.white)
+            c.rect(x0 + i * segment, y0, segment, 4.5, stroke=0, fill=1)
+        c.setLineWidth(0.5)
+        c.rect(x0, y0, 4 * segment, 4.5, stroke=1, fill=0)
+        c.setFillColor(INK)
+        c.setFont("Helvetica", 6.6)
+        c.drawCentredString(x0, y0 + 7, "0")
+        c.drawCentredString(x0 + 2 * segment, y0 + 7, f"{printed:g}")
+        c.drawCentredString(x0 + 4 * segment, y0 + 7, f"{2 * printed:g} ft")
         c.setFont("Helvetica-Bold", 7.2)
-        c.drawString(bx + bar_pt + 13, by + 9, label)
+        c.drawString(bx + 8, by + 25, label)
+        self.placed.append((bx, by, bx + box_w, by + 36))
 
     def draw(self) -> None:
         from permit_packets.core.cad import cad_dimension, cad_layer, cad_site, cad_site_end
@@ -182,38 +265,49 @@ class AerialSitePlan(Flowable):
         clip = c.beginPath()
         clip.rect(self.left, 0, self.side, self.side)
         c.clipPath(clip, stroke=0, fill=0)
-        if plan.aerial_jpeg:
-            c.drawImage(ImageReader(BytesIO(plan.aerial_jpeg)), self.left, 0, self.side, self.side)
-        else:
-            c.setFillColor(PAPER)
-            c.rect(self.left, 0, self.side, self.side, stroke=0, fill=1)
+        with cad_unrecorded(c):
+            if plan.aerial_jpeg:
+                c.drawImage(ImageReader(BytesIO(plan.aerial_jpeg)), self.left, 0, self.side, self.side)
+                c.setFillColor(colors.white)
+                c.setFillAlpha(AERIAL_WASH)
+                c.rect(self.left, 0, self.side, self.side, stroke=0, fill=1)
+                c.setFillAlpha(1)
+            else:
+                c.setFillColor(colors.white)
+                c.rect(self.left, 0, self.side, self.side, stroke=0, fill=1)
+            if len(plan.lot) >= 3:
+                c.setFillColor(LOT_TINT)
+                c.setFillAlpha(0.10)
+                c.drawPath(self._path(plan.lot, close=True), stroke=0, fill=1)
+                c.setFillAlpha(1)
 
-        # The photo already shows the buildings, and outline data can sit a few feet off.
-        if not plan.aerial_jpeg:
-            for index, building in enumerate(plan.buildings):
-                cad_layer(c, "A-BLDG-OTLN")
-                c.setStrokeColor(INK)
-                c.setLineWidth(1.6 if index == plan.primary_building else 0.7)
-                self._polyline(building, close=True)
-                cad_layer(c, None)
-        elif self.outline_over_aerial and plan.primary_building is not None and plan.buildings:
-            # Where outlines were measured to sit on the parcels, the house is outlined over the photo.
-            house = plan.buildings[plan.primary_building]
-            c.setStrokeColor(INK)
-            c.setLineWidth(3.0)
-            self._polyline(house, close=True)
-            c.setStrokeColor(colors.white)
-            c.setLineWidth(1.4)
-            self._polyline(house, close=True)
+        # Footprints are drawn from outline data. Over the photo, which already shows the buildings and where an
+        # outline can sit a few feet off, only a house measured to sit on its parcel is outlined.
+        outlined = (list(enumerate(plan.buildings)) if not plan.aerial_jpeg
+                    else [(plan.primary_building, plan.buildings[plan.primary_building])]
+                    if self.outline_over_aerial and plan.primary_building is not None and plan.buildings else [])
+        for index, building in outlined:
+            primary = index == plan.primary_building
+            with cad_unrecorded(c):
+                c.setFillColor(BUILDING_FILL)
+                c.setFillAlpha(0.9 if not plan.aerial_jpeg else 0.45)
+                c.drawPath(self._path(building, close=True), stroke=0, fill=1)
+                c.setFillAlpha(1)
+            cad_layer(c, "A-BLDG-OTLN")
+            c.setStrokeColor(BUILDING_LINE)
+            c.setLineWidth(1.4 if primary else 0.7)
+            self._polyline(building, close=True)
+            cad_layer(c, None)
 
         if plan.lot:
+            with cad_unrecorded(c):
+                c.setStrokeColor(colors.white)
+                c.setLineWidth(3.4)
+                self._polyline(plan.lot, close=True)
             cad_layer(c, "C-PROP-LINE")
-            c.setStrokeColor(INK)
-            c.setLineWidth(2.6)
-            self._polyline(plan.lot, close=True)
-            c.setStrokeColor(LOT)
-            c.setLineWidth(1.4)
-            c.setDash(7, 4)
+            c.setStrokeColor(PROPERTY_LINE)
+            c.setLineWidth(1.6)
+            c.setDash([11, 2.5, 2, 2.5])
             self._polyline(plan.lot, close=True)
             c.setDash()
             cad_layer(c, None)
@@ -241,24 +335,58 @@ class AerialSitePlan(Flowable):
 
         self._north_and_scale()
 
+        if plan.primary_building is not None and plan.buildings and outlined:
+            house = plan.buildings[plan.primary_building]
+            hx, hy = self._xy(centroid(house))
+            span = max(self._xy(p)[0] for p in house) - min(self._xy(p)[0] for p in house)
+            if span > stringWidth("EXISTING HOUSE", "Helvetica-Bold", LABEL_SIZE) + 8:
+                cad_layer(c, "A-BLDG-OTLN")
+                self._along(hx, hy, 0, "EXISTING HOUSE", bold=True)
+                cad_layer(c, None)
+
         if len(points) > 1:
             a, b = max(zip(points, points[1:]), key=lambda pair: math.dist(*pair))
-            mx, my = self._xy(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
-            self._label(mx, my, f"{plan.measured_route_ft} ft route", bold=True)
+            (ax, ay), (bx, by) = self._xy(a), self._xy(b)
+            angle = math.degrees(math.atan2(by - ay, bx - ax))
+            nx, ny = -(by - ay), bx - ax
+            norm = math.hypot(nx, ny) or 1
+            text = f"{plan.measured_route_ft} ft route"
+            for side in (1, -1):
+                ox, oy = side * nx / norm * 8, side * ny / norm * 8
+                if self._along((ax + bx) / 2 + ox, (ay + by) / 2 + oy, angle, text, bold=True):
+                    break
 
         edges = sorted(
             (edge for edge in plan.lot_edges if edge.length_ft >= MIN_LOT_LABEL_FT),
             key=lambda edge: -edge.length_ft,
         )
+        inside = self._xy(centroid(plan.lot)) if len(plan.lot) >= 3 else None
         for edge in edges[:MAX_LOT_LABELS]:
-            cad_dimension(c, self._xy(edge.start), self._xy(edge.end), offset=5.0, layer="C-ANNO-DIMS")
-            for share in LABEL_POSITIONS:
-                x, y = self._xy((
-                    edge.start[0] + (edge.end[0] - edge.start[0]) * share,
-                    edge.start[1] + (edge.end[1] - edge.start[1]) * share,
-                ))
-                if self._label(x, y, f"{edge.length_ft} ft"):
+            (sx, sy), (ex, ey) = self._xy(edge.start), self._xy(edge.end)
+            angle = math.degrees(math.atan2(ey - sy, ex - sx))
+            nx, ny = -(ey - sy), ex - sx
+            norm = math.hypot(nx, ny) or 1
+            nx, ny = nx / norm, ny / norm
+            if inside and (inside[0] - sx) * nx + (inside[1] - sy) * ny > 0:
+                nx, ny = -nx, -ny  # dimension text goes outside the lot
+            placed = False
+            for side in (1, -1):  # outside first; inside only where the outside is off the plan or taken
+                for share in LABEL_POSITIONS:
+                    x = sx + (ex - sx) * share + side * nx * DIMENSION_OFFSET
+                    y = sy + (ey - sy) * share + side * ny * DIMENSION_OFFSET
+                    with cad_unrecorded(c):  # CAD carries the real DIMENSION entity below
+                        placed = self._along(x, y, angle, f"{edge.length_ft}'")
+                    if placed:
+                        break
+                if placed:
                     break
+            if placed:
+                cad_dimension(c, (sx, sy), (ex, ey), offset=5.0, layer="C-ANNO-DIMS")
+                with cad_unrecorded(c):
+                    c.setStrokeColor(PROPERTY_LINE)
+                    c.setLineWidth(0.9)
+                    self._tick(edge.start)
+                    self._tick(edge.end)
         c.restoreState()
         cad_site_end(c)
         c.setStrokeColor(INK)
@@ -282,11 +410,13 @@ def site_plan_page(
     credit = _p(". ".join(credit.rstrip(".") for credit in plan.credits) + ".", CREDIT)
     outlined = outline_over_aerial and plan.aerial_jpeg and plan.primary_building is not None and plan.buildings
     if outlined:
-        legend = [*legend, "White outline: house footprint"]
+        legend = [*legend, "Blue outline: house footprint"]
     drawing = AerialSitePlan(plan, markers=markers, underground=underground,
                              width=side if sheet.landscape else sheet.content_w, side=side, ft_per_in=ft_per_in,
                              outline_over_aerial=bool(outlined))
-    head = [_p("Site Plan", H1), _p(address + (f". Parcel {plan.parcel_number}." if plan.parcel_number else "."), SMALL),
+    area = (f" Lot area {plan.lot_area_sqft:,} sq ft ({plan.lot_area_sqft / 43560:.2f} ac) from the parcel map."
+            if plan.lot_area_sqft else "")
+    head = [_p("Site Plan", H1), _p(address + (f". Parcel {plan.parcel_number}." if plan.parcel_number else ".") + area, SMALL),
             Spacer(1, 6)]
     if not sheet.landscape:
         return head + [

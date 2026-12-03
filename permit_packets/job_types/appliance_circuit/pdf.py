@@ -228,11 +228,11 @@ class OneLine(Flowable):
             [sentence_case(_appliance(packet)), f"{display_amps(packet.load_amps)} A, 240 V",
              f"{round(packet.load_amps * 240):,} VA"])
         from permit_packets.core.cad import cad_symbol
-        cad_symbol(c, "SYM-METER", xs[0] + box_w / 2, mid, 10, label="M")
-        cad_symbol(c, "SYM-PANEL", xs[1] + box_w / 2, mid, 10, label="P")
+        cad_symbol(c, "SYM-METER", xs[0] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="M")
+        cad_symbol(c, "SYM-PANEL", xs[1] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="P")
         if job.has_disconnect:
-            cad_symbol(c, "SYM-DISCONNECT", 290 + box_w / 2, mid, 10, label="D")
-        cad_symbol(c, "SYM-LOAD", appliance_x + box_w / 2, mid, 10, label="A")
+            cad_symbol(c, "SYM-DISCONNECT", 290 + box_w - 10, mid + box_h / 2 - 10, 6.5, label="D")
+        cad_symbol(c, "SYM-LOAD", appliance_x + box_w - 10, mid + box_h / 2 - 10, 6.5, label="A")
         xs.append(appliance_x)
 
         c.setStrokeColor(INK)
@@ -402,7 +402,7 @@ def _site_plan(packet: AppliancePacket) -> list:
         legend.append(
             f"New circuit {'underground' if job.trench_ft else 'route'}, {plan.measured_route_ft} ft measured on plan")
     if plan.lot:
-        legend.append("Dashed yellow: lot line")
+        legend.append("Red dash-dot line: property line")
     measures = [f"Wire run with rises: {job.run_ft} ft"]
     if job.trench_ft:
         measures.append(f"Underground: {job.trench_ft} ft (dashed on the plan)")

@@ -208,6 +208,15 @@ class PropertyPlan:
             for a, b in zip(ring, ring[1:])
         ]
 
+    @property
+    def lot_area_sqft(self) -> int | None:
+        """The parcel's area from its mapped outline (shoelace), in square feet."""
+        if len(self.lot) < 3:
+            return None
+        ring = self.lot + [self.lot[0]]
+        units = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:]))) / 2
+        return round(units * self.feet_per_unit ** 2)
+
     def distance_to_lot_line_ft(self, point: Point) -> int | None:
         if len(self.lot) < 3:
             return None

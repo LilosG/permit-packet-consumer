@@ -136,6 +136,9 @@
       "single_pdf_only": false,
       "sheet_size": "letter",
       "label": "Oro Valley, AZ",
+      "owner_may_file": null,
+      "filing_line": "Check with Oro Valley whether you can file yourself or need a licensed electrician.",
+      "no_plan": {},
       "checklist": [
         "Completed building permit application, with Oro Valley business license and AZ registrar numbers",
         "Site plan showing the charger and main electrical panel",
@@ -144,10 +147,7 @@
         "Load calculation for a new 240 V circuit",
         "Venting shown on the plans, if the charger requires it",
         "HOA or subdivision rules"
-      ],
-      "owner_may_file": null,
-      "filing_line": "Check with Oro Valley whether you can file yourself or need a licensed electrician.",
-      "no_plan": {}
+      ]
     },
     "address": "123 Sample St",
     "fields": [

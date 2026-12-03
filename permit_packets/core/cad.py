@@ -170,6 +170,18 @@ def cad_dimension(
         )
 
 
+@contextmanager
+def cad_unrecorded(canvas):
+    """Draw for the PDF only. Used for what CAD carries as a better entity of its own (DIMENSION text, the
+    title block's attributes) or has no use for (an aerial wash, translucent tints, text halos)."""
+    on = getattr(canvas, "_cad_on", False)
+    canvas._cad_on = False
+    try:
+        yield
+    finally:
+        canvas._cad_on = on
+
+
 def cad_site_end(canvas) -> None:
     if getattr(canvas, "_cad_on", False):
         canvas._cad_space = ""
@@ -203,7 +215,7 @@ def _sanitize_meta(block) -> dict[str, str]:
         "PARCEL": f"Parcel: {parcel}" if parcel else "Parcel: Not on file",
         "PARTY": party,
         "SIGN_ROLE": "OWNER" if owner_builder else "DESIGNER OF RECORD",
-        "NOTE": "NOT PE-STAMPED. CONFIRM CURRENT MUNICIPAL CODE BEFORE SUBMITTAL.",
+        "NOTE": "NOT PE-STAMPED. VERIFY CURRENT LOCAL CODE.",
     }
 
 
@@ -625,6 +637,28 @@ def _insert_title_block(layout, width_in: float, title: str, cad_number: int, me
         "SHEET_NO": sheet_code,
     }
     blockref.add_auto_attribs(values)
+    for attrib in blockref.attribs:
+        _fit_to_cell(attrib, TITLE_CELL_WIDTHS.get(attrib.dxf.tag))
+
+
+# Usable width (inches) of each title-block cell, from the column splits at 2.8, 5.0 and 6.7 of the 7.8 in block.
+TITLE_CELL_WIDTHS = {"ADDRESS": 2.66, "PARCEL": 2.66, "SHEET_TITLE": 2.06, "DISCIPLINE_NOTE": 2.06,
+                     "PARTY": 1.56, "SIGN_ROLE": 1.56, "SHEET_NO": 0.95}
+CELL_MARGIN = 0.95  # leave a little air before the next column line
+
+
+def _fit_to_cell(attrib, width: float | None) -> None:
+    """Shrink an attribute so it ends inside its cell instead of running over the next one."""
+    if not width or not attrib.dxf.text:
+        return
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    # Helvetica Bold has Arial Bold's metrics, the font the LILOS-BOLD style names.
+    needed = stringWidth(attrib.dxf.text, "Helvetica-Bold", attrib.dxf.height)
+    room = width * CELL_MARGIN
+    if needed <= room:
+        return
+    attrib.dxf.height = attrib.dxf.height * room / needed  # height, not width factor: every viewer honours it
 
 
 def _new_doc(units: int):
