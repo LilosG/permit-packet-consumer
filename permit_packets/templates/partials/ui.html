@@ -11,8 +11,8 @@
   <span><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Site Plan</span>
   <span><svg class="ic" aria-hidden="true"><use href="#i-diagram"/></svg>Single-Line</span>
   <span><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Load Calc</span>
-  <span><svg class="ic" aria-hidden="true"><use href="#i-panel"/></svg>Panel Schedule</span>
-  <span><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>UL Sheets</span>
+  <span><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>AutoCAD .DWG/.DXF</span>
+  <span><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>Site Photos &amp; UL</span>
 </div>
 {%- endmacro %}
 
@@ -133,7 +133,8 @@
     </div>{% endif %}
     <b>{{ title }}</b>
     <span>{{ text }}</span>
-    {% if action %}<em class="lc-foot">{{ action }} <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></em>{% endif %}
+    {%- set cta_label = action[loop.index0] if (action is sequence and action is not string and loop.index0 < action|length) else action -%}
+    {% if cta_label %}<em class="lc-foot">{{ cta_label }} <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></em>{% endif %}
   </a></li>
 {%- endfor %}
 </ul>

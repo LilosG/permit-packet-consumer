@@ -1777,3 +1777,20 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
   #pro-callout-box { padding: 22px 20px; }
   #pro-callout-box .btn-primary { width: 100%; }
 }
+
+/* ---- Elevated Hero Deliverable Cards & CAD Preview ---- */
+.hero-deliverables { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 560px; margin-top: 22px; }
+.hd-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 13px; border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; box-shadow: var(--shadow-sm); }
+.hd-item.hd-featured { border-color: var(--blue); background: linear-gradient(135deg, #eff6ff 0%, #ffffff 78%); box-shadow: 0 4px 14px -4px rgba(29, 78, 216, .18); }
+.hd-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--blue-soft); color: var(--blue); }
+.hd-item.hd-featured .hd-ic { background: var(--blue); color: #fff; }
+.hd-ic .ic { width: 16px; height: 16px; }
+.hd-item b { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--ink); font: 700 13px/1.25 var(--display); }
+.hd-item span { display: block; margin-top: 2px; color: var(--body); font-size: 12px; line-height: 1.35; }
+.hd-pill { display: inline-block; padding: 2px 6px; border-radius: 999px; background: var(--blue); color: #fff; font: 700 9.5px/1.1 var(--display); letter-spacing: .05em; text-transform: uppercase; font-style: normal; }
+.ui-cad { border-bottom: 1px solid var(--line); }
+.ui-reads-flush { padding-top: 16px; }
+@media (max-width: 900px) {
+  .hero-copy > .hero-deliverables { order: 4; }
+  .hero-deliverables { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+}
