@@ -494,9 +494,38 @@ def _emit_symbol(target, op: dict, to_xy, length: float) -> None:
         text.set_placement((x, y), align=TextEntityAlignment.MIDDLE_CENTER)
 
 
-def _emit_dimensions(target, dimensions: list[CadDimension], to_xy) -> None:
+DIMSTYLE = "LILOS-FEET"
+
+
+def _define_dimstyle(doc, inch: float) -> None:
+    """Dimensions in whole feet with a foot mark (113'), sized in plotted inches and scaled to model feet.
+
+    `inch` is the number of model units (feet) one printed inch covers, so text is 3/32 in tall on paper."""
+    if DIMSTYLE in doc.dimstyles:
+        return
+    style = doc.dimstyles.new(DIMSTYLE)
+    style.dxf.dimtxsty = "LILOS"
+    style.dxf.dimlfac = 1.0  # the measurement is the true length; ezdxf's own default style multiplies by 100
+    style.dxf.dimdec = 0
+    style.dxf.dimzin = 8
+    style.dxf.dimpost = "<>'"
+    style.dxf.dimtxt = 0.09375 * inch
+    style.dxf.dimasz = 0.08 * inch
+    style.dxf.dimexo = 0.04 * inch
+    style.dxf.dimexe = 0.06 * inch
+    style.dxf.dimgap = 0.03 * inch
+    style.dxf.dimtad = 1
+    style.dxf.dimtih = 0
+    style.dxf.dimtoh = 0
+    style.dxf.dimscale = 1.0
+    style.dxf.dimtsz = 0.0
+    style.dxf.dimblk = "ARCHTICK"
+
+
+def _emit_dimensions(target, dimensions: list[CadDimension], to_xy, inch: float) -> None:
     if not dimensions:
         return
+    _define_dimstyle(target.doc, inch)
     for dim in dimensions:
         p1 = to_xy(dim.p1)
         p2 = to_xy(dim.p2)
@@ -513,7 +542,7 @@ def _emit_dimensions(target, dimensions: list[CadDimension], to_xy) -> None:
             p1=p1,
             p2=p2,
             angle=angle_deg,
-            dimstyle="EZDXF",
+            dimstyle=DIMSTYLE,
             dxfattribs=dxfattribs,
         )
         dim_override.render()
@@ -722,7 +751,7 @@ def _sheet_dxf(page: CadPage, mag: float) -> bytes:
     site_ops = [o for o in page.ops if o["space"] == "site"]
     sheet_ops = [o for o in page.ops if o["space"] != "site"]
     _emit_ops(site_ops, doc.modelspace(), to_feet, ft_per_in / 72.0, 0.25 * ft_per_in / max(mag, 0.01))
-    _emit_dimensions(doc.modelspace(), page.dimensions, to_feet)
+    _emit_dimensions(doc.modelspace(), page.dimensions, to_feet, ft_per_in / max(mag, 0.01))
 
     factor = mag / 72.0
     _emit_ops(sheet_ops, layout, lambda p: (p[0] * factor, p[1] * factor), factor, 0.25)
