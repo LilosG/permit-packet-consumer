@@ -820,6 +820,7 @@ def order_status(access_token: str) -> JSONResponse:
                 "jurisdiction": info.get("jurisdiction"),
                 "portal_fields": info.get("portal_fields", []),
                 "submission_email": info.get("submission_email"),
+                "cad_formats": info.get("cad_formats", ["dxf"] if cad_url else []),
             })
     return JSONResponse(view, headers=PRIVATE_DATA)
 
@@ -882,7 +883,7 @@ def _paid_file(order: dict[str, Any], job_type: JobType, result: PacketResult, n
                                      _with_summary(order["payload"], result, report, preview=False))
     if name == delivery.CAD:
         assert result.cad_zip is not None
-        return delivery.RenderedFile(f"{code}-{job_type.slug}-cad-dxf.zip", "application/zip", result.cad_zip)
+        return delivery.RenderedFile(f"{code}-{job_type.slug}-cad.zip", "application/zip", result.cad_zip)
     if name == delivery.ZIP:
         content = packet_documents_zip(result.pdf, stems, only)
         if only is None:
@@ -909,10 +910,20 @@ def _paid_info_from(order: dict[str, Any], result: PacketResult) -> dict[str, An
 
 def _render_paid(order: dict[str, Any]) -> delivery.Rendered:
     """Everything a paid order delivers, from one build. delivery.ensure stores this the first time."""
+    from dataclasses import replace
+    from permit_packets.core import dwg
+
     job_type, result = _paid_build(order)
+    cad_formats: list[str] = []
+    if _cad_enabled(order) and result.cad_zip:
+        cad_zip, cad_formats = dwg.augment_cad_zip(result.cad_zip, storage.active())
+        result = replace(result, cad_zip=cad_zip)
+    info = _paid_info_from(order, result)
+    if cad_formats:
+        info["cad_formats"] = cad_formats
     return delivery.Rendered(
         files={name: _paid_file(order, job_type, result, name) for name in _paid_file_names(order, job_type, result)},
-        info=_paid_info_from(order, result))
+        info=info)
 
 
 def _stored_packet(order: dict[str, Any], bucket: storage.Storage) -> delivery.Manifest:
