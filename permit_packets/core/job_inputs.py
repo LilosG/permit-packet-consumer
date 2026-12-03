@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 from permit_packets.core.layout import resolve_sheet, use_sheet
 from permit_packets.core.pdf_base import blank_sheet_needed, use_blank_area
 from permit_packets.core.property_plan import PropertyPlan
+from permit_packets.core.site_photos import SITE_PHOTOS, with_photo_documents
 from permit_packets.core.schemas import JobRequestBase
 from permit_packets.jurisdictions import jurisdiction_by_key
 
@@ -80,10 +81,12 @@ def build_on_sheet(request: JobRequestBase, build, job_key: str | None = None):
             documents.insert(max(1, len(documents) - 1),
                              {"file_stem": CONTINUED_DOC_STEM, "title": CONTINUED_DOC_TITLE})
             body["documents"] = documents
+        body["documents"] = with_photo_documents(body["documents"], len(SITE_PHOTOS.get()))
         return PacketResult(pdf=pdf, body=body)
     with use_sheet(sheet), use_blank_area(city.title_sheet_blank_area_in):
         result = build(request)
         body = {**result.body, "sheet_size": sheet.key}
+        body["documents"] = with_photo_documents(body["documents"], len(SITE_PHOTOS.get()))
         if blank_sheet_needed():
             documents = body["documents"]
             body["documents"] = [*documents, {"file_stem": f"{len(documents) + 1:02d}-reserved-for-dbi",

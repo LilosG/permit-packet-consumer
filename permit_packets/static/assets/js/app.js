@@ -82,6 +82,7 @@
     $$('[data-hide-for]').forEach((element) => { element.hidden = element.dataset.hideFor === current.key; });
     [...form.elements].forEach((field) => { field.disabled = Boolean(field.closest('[data-job-type][hidden], [data-uses][hidden], [data-hide-for][hidden]')); });
     renderTools();
+    renderPhotos();
     tool = firstTool();
     if (property) drawPlan();
   }
@@ -508,6 +509,88 @@
     reader.readAsDataURL(file);
   });
 
+  /* ---- Site photos ----
+     Each photo goes straight to storage on a signed URL, then the server cleans it (upright, metadata removed) and
+     answers a thumbnail link. The packet carries only references: { id, slot, caption }. */
+  let photoUploads = false;
+  let maxPhotos = 8;
+  let sitePhotos = [];  // { key, id, slot, caption, state: 'uploading' | 'ready' | 'failed', thumb, message }
+  let photoKey = 0;
+  const PHOTO_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', heif: 'image/heif', webp: 'image/webp' };
+  const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+  const photoType = (file) => (Object.values(PHOTO_TYPES).includes(file.type) ? file.type
+    : PHOTO_TYPES[(file.name.split('.').pop() || '').toLowerCase()] || '');  // some browsers leave HEIC's type empty
+  const photosUploading = () => sitePhotos.some((photo) => photo.state === 'uploading');
+
+  function renderPhotos() {
+    const block = $('#photos-block');
+    const slots = (current && current.photo_slots) || [];
+    block.hidden = !photoUploads || !slots.length;
+    if (block.hidden) return;
+    sitePhotos = sitePhotos.filter((photo) => slots.some((slot) => slot.key === photo.slot));  // a job type change drops other slots
+    const full = sitePhotos.length >= maxPhotos;
+    const typing = document.activeElement?.dataset?.caption;  // an upload finishing must not take the caption box away
+    const caret = typing ? document.activeElement.selectionStart : 0;
+    $('#photo-slots').innerHTML = slots.map((slot) => {
+      const mine = sitePhotos.filter((photo) => photo.slot === slot.key);
+      const items = mine.map((photo) => `<div class="photo-item ${photo.state}" data-photo="${photo.key}">
+          <span class="photo-thumb"${photo.thumb ? ` style="background-image:url('${esc(photo.thumb)}')"` : ''} role="img" aria-label="${esc(slot.label)}"></span>
+          <div>${photo.state === 'ready'
+            ? `<input type="text" maxlength="80" placeholder="Caption (optional)" value="${esc(photo.caption)}" data-caption="${photo.key}" aria-label="Caption for ${esc(slot.label)}">`
+            : ''}<span class="photo-state">${esc(photo.state === 'uploading' ? 'Uploading…' : photo.state === 'failed' ? photo.message : 'Added')}</span>
+            <button type="button" class="link" data-remove-photo="${photo.key}">Remove</button></div></div>`).join('');
+      return `<div class="photo-slot${mine.length ? ' filled' : ''}"><span class="photo-slot-name">${esc(slot.label)}</span>
+        <span class="photo-slot-hint">${esc(slot.hint)}</span>${items}
+        <label class="photo-add${full ? ' disabled' : ''}">${mine.length ? 'Add another' : 'Add photo'}<input type="file" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,.heic,.heif" multiple data-photo-slot="${esc(slot.key)}"${full ? ' disabled' : ''}></label></div>`;
+    }).join('');
+    $('#photo-note').textContent = sitePhotos.length ? `${sitePhotos.length} of ${maxPhotos} photos` : '';
+    const box = typing && $(`[data-caption="${typing}"]`);
+    if (box) { box.focus(); box.setSelectionRange(caret, caret); }
+  }
+
+  async function uploadPhoto(photo, file, type) {
+    try {
+      const slot = await (await api('/api/photos', { content_type: type, size_bytes: file.size })).json();
+      const put = await fetch(slot.upload_url, { method: 'PUT', headers: { 'Content-Type': type }, body: file });
+      if (!put.ok) throw new Error('The upload didn\'t go through. Check your connection and try again.');
+      const done = await (await api(`/api/photos/${slot.id}/finish`, {})).json();
+      Object.assign(photo, { id: done.id, thumb: done.thumbnail_url, state: 'ready' });
+    } catch (error) {
+      Object.assign(photo, { state: 'failed', message: error instanceof TypeError ? 'The upload didn\'t go through. Check your connection and try again.' : error.message });
+    }
+    if (sitePhotos.includes(photo)) renderPhotos();
+  }
+
+  $('#photo-slots').addEventListener('change', (event) => {
+    const input = event.target.closest('input[data-photo-slot]');
+    if (!input) return;
+    const room = maxPhotos - sitePhotos.length;
+    const files = [...input.files];
+    input.value = '';
+    files.slice(0, room).forEach((file) => {
+      const type = photoType(file);
+      const photo = { key: ++photoKey, id: '', slot: input.dataset.photoSlot, caption: '', state: 'uploading', thumb: '', message: '' };
+      sitePhotos.push(photo);
+      if (!type) Object.assign(photo, { state: 'failed', message: 'Choose a JPEG, PNG, HEIC or WebP photo.' });
+      else if (file.size > MAX_PHOTO_BYTES) Object.assign(photo, { state: 'failed', message: 'Choose a photo under 20 MB.' });
+      else uploadPhoto(photo, file, type);
+    });
+    renderPhotos();
+    if (files.length > room) $('#photo-note').textContent = `A packet holds up to ${maxPhotos} photos, so ${files.length - room} weren't added.`;
+  });
+  $('#photo-slots').addEventListener('input', (event) => {
+    const photo = sitePhotos.find((item) => String(item.key) === event.target.dataset.caption);
+    if (photo) photo.caption = event.target.value;
+  });
+  $('#photo-slots').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-remove-photo]');
+    if (!button) return;
+    sitePhotos = sitePhotos.filter((photo) => String(photo.key) !== button.dataset.removePhoto);
+    renderPhotos();
+  });
+  const photoRefs = () => sitePhotos.filter((photo) => photo.state === 'ready')
+    .map((photo) => ({ id: photo.id, slot: photo.slot, caption: photo.caption.trim() }));
+
   document.addEventListener('click', (event) => {
     const pill = event.target.closest('[data-fill]');
     if (pill) { form.elements[pill.dataset.fill].value = pill.dataset.value; return; }
@@ -531,6 +614,8 @@
       ...typeModule().jobFields(data),
     };
     if (contractorLogo) job.contractor_logo_base64 = contractorLogo;
+    const photos = photoRefs();
+    if (photos.length) job.photos = photos;
     job.existing_circuits = parseCircuits(data.get('existing_circuits') || '');
     if (data.get('sheet_size')) job.sheet_size = data.get('sheet_size');
     if (current.uses_home_loads) {
@@ -611,6 +696,11 @@
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     $('#job-error').hidden = true;
+    if (photosUploading()) {
+      $('#job-error').textContent = 'Your photos are still uploading. The preview can be built as soon as they finish.';
+      $('#job-error').hidden = false;
+      return;
+    }
     const job = jobData();
     const type = current;
     const sample = !property;
@@ -721,7 +811,10 @@
     try {
       const response = await fetch('/api/job-types');
       if (!response.ok) throw new Error(`The request failed (${response.status}).`);
-      jobTypes = (await response.json()).job_types;
+      const listing = await response.json();
+      jobTypes = listing.job_types;
+      photoUploads = Boolean(listing.photo_uploads);
+      maxPhotos = jobTypes[0]?.max_photos || maxPhotos;
     } catch (error) {
       $('#find-error').textContent = 'Could not load the job types. Reload the page to try again.';
       $('#find-error').hidden = false;

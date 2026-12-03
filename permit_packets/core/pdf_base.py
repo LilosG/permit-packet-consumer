@@ -212,6 +212,14 @@ def build_document(sections: list[list], *, title: str, block: TitleBlock, sheet
         sheet_titles = [*sheet_titles[:at], CONTINUED_TITLE, *sheet_titles[at:]]
     else:
         CONTINUED_SHEET_N.set(None)
+    from permit_packets.core import site_photos
+
+    photos = site_photos.SITE_PHOTOS.get()
+    at = site_photos.insert_at(sheet_titles) if photos else None
+    if at is not None:
+        # The buyer's site photos: their own sheets just before the Pre-Submittal Review (core/site_photos.py).
+        sections = [*sections[:at], *site_photos.sections(photos, sheet.content_w, sheet.content_h), *sections[at:]]
+        sheet_titles = [*sheet_titles[:at], *site_photos.sheet_titles(len(photos)), *sheet_titles[at:]]
     story: list = []
     for index, (section, sheet_title) in enumerate(zip(sections, sheet_titles)):
         if index:

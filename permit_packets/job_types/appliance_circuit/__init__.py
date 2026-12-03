@@ -1,7 +1,7 @@
 """Residential 240 V appliance circuit permits: hot tub, sauna, heat pump, mini-split and others."""
 from __future__ import annotations
 
-from permit_packets.job_types import JobType, Marker
+from permit_packets.job_types import JobType, Marker, PhotoSlot, PANEL_OPEN, PANEL_LABEL, WIRE_ROUTE, OTHER
 from permit_packets.job_types.appliance_circuit.api import DOCUMENTS, FEATURE_PAGE, build_response
 from permit_packets.job_types.appliance_circuit.schema import ApplianceCircuitRequest
 
@@ -22,5 +22,11 @@ JOB_TYPE = JobType(
     feature_page=FEATURE_PAGE,
     request_model=ApplianceCircuitRequest,
     build_response=build_response,
+    photo_slots=(
+        PANEL_OPEN, PANEL_LABEL,
+        PhotoSlot("appliance_location", "Appliance location", "Where the hot tub, sauna or unit will sit"),
+        PhotoSlot("disconnect_location", "Disconnect location", "Where the disconnect will mount, in sight of the appliance"),
+        WIRE_ROUTE, OTHER,
+    ),
     zip_name="appliance-circuit-permit-documents-demo.zip",
 )

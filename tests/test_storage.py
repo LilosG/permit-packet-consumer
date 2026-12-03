@@ -53,6 +53,13 @@ def test_put_get_head_delete(bucket):
     bucket.delete(key)  # deleting what is already gone is not an error
 
 
+def test_copy_stays_inside_the_bucket(bucket):
+    source, target = object_key(UPLOADS, "photo-1", "photo.jpg"), object_key(retention.ORDER_PHOTOS, "order-1", "photo-1.jpg")
+    bucket.put(source, b"\xff\xd8jpeg", "image/jpeg")
+    bucket.copy(source, target)
+    assert bucket.get(target) == b"\xff\xd8jpeg" and bucket.head(target).content_type == "image/jpeg"
+
+
 def test_head_of_a_missing_key_is_none(bucket):
     assert bucket.head(object_key(UPLOADS, "nothing-here.jpg")) is None
 
@@ -133,7 +140,7 @@ def test_prefixes_are_distinct_and_never_nest():
 def test_lifecycle_rules_follow_the_retention_table():
     rules = {rule["conditions"]["prefix"]: rule for rule in retention.lifecycle_rules()}
     assert {p: r["deleteObjectsTransition"]["condition"]["maxAge"] // retention.DAY_SECONDS for p, r in rules.items()} == {
-        "uploads/": 7, "packets/r12/": 365, "packets/r24/": 730}
+        "uploads/": 7, "order-photos/": 90, "packets/r12/": 365, "packets/r24/": 730}
     assert all(rule["enabled"] for rule in rules.values())
     assert len({rule["id"] for rule in rules.values()}) == len(rules)
 

@@ -56,6 +56,21 @@ class ExistingCircuitRequest(BaseModel):
     poles: int = Field(default=1, ge=1, le=2)
 
 
+class PhotoRef(BaseModel):
+    """A finished site photo (permit_packets/photos.py), by id: the request carries references, never the image."""
+    id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    slot: str = Field(min_length=1, max_length=40, pattern=r"^[a-z0-9_]+$")
+    caption: str = Field(default="", max_length=80)
+
+    @field_validator("caption")
+    @classmethod
+    def caption_is_one_clean_line(cls, value: str) -> str:
+        return " ".join(value.split())
+
+
+MAX_SITE_PHOTOS = 8  # permit_packets.photos.MAX_PHOTOS; two photo sheets at four to a sheet
+
+
 class JobRequestBase(BaseModel):
     """What every job type asks for: who it's for, where, and the optional site plan."""
     customer: str = Field(min_length=1, max_length=120)
@@ -80,6 +95,15 @@ class JobRequestBase(BaseModel):
     panel_bus_amps: int | None = Field(default=None, ge=60, le=800)
     panel_main: Literal["main breaker", "main lug"] | None = None
     gec_size: str = Field(default="", max_length=20)  # the existing grounding electrode conductor, e.g. "#4 Cu"
+    # Site photos, printed on their own sheets before the pre-submittal review. Each id at most once.
+    photos: list[PhotoRef] = Field(default_factory=list, max_length=MAX_SITE_PHOTOS)
+
+    @field_validator("photos")
+    @classmethod
+    def each_photo_once(cls, value: list[PhotoRef]) -> list[PhotoRef]:
+        if len({photo.id for photo in value}) != len(value):
+            raise ValueError("the same photo is attached twice")
+        return value
 
     @field_validator("gec_size")
     @classmethod

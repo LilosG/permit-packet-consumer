@@ -9,6 +9,7 @@
 <li>Your email address</li>
 <li>Owner name, and contractor name and license number if you enter them</li>
 <li>The property address, parcel and project details you enter or confirm</li>
+<li>Site photos, if you add them. We remove their location, camera and time details before anything else is done with them</li>
 <li>Order and payment status, and when an order was paid, released and downloaded</li>
 </ul>
 <p>Card data is handled by Square. We don't store it.</p>
@@ -22,6 +23,7 @@
 <li><b>Square:</b> takes payment and tells us when an order is paid.</li>
 <li><b>Vercel:</b> hosts the site.</li>
 <li><b>Neon:</b> hosts the database that stores orders.</li>
+<li><b>Cloudflare:</b> stores site photos and finished packet files (Cloudflare R2).</li>
 <li><b>Resend:</b> sends order emails.</li>
 <li><b>Address, parcel and aerial lookups:</b> the address or map position you enter is sent to the US Census Bureau geocoder, FEMA/ORNL USA Structures building data, USGS National Map imagery, and county and city map services where we have them set up (for example San Diego County, Maricopa County, Pima County, King County, Mecklenburg County, the City of Las Vegas, Metro Nashville, San Francisco Planning and DataSF, NC OneMap and the Arizona Department of Water Resources). Address suggestions come from Mapbox when it is configured, and otherwise from Photon (OpenStreetMap). Mapbox satellite imagery is used when it is configured.</li>
 <li><b>Google Analytics:</b> measures how visitors use the site and how many orders result.</li>
@@ -30,6 +32,14 @@
 
 <h2>Analytics</h2>
 <p>We use Google Analytics to understand how visitors use the site and to measure orders. It sets cookies and collects usage data such as pages visited and device type.</p>
+
+<h2>How long we keep files</h2>
+<p>Files are deleted automatically:</p>
+<ul>
+<li>Site photos you add while building a packet: {{ retention.UPLOADS.days }} days</li>
+<li>Site photos on an order that hasn't been paid: {{ retention.ORDER_PHOTOS.days }} days</li>
+<li>A paid packet, with its photos inside it: {{ retention.PACKETS.days }} days after it is made ({{ retention.PRO_PACKETS.days }} days for packets paid with prepaid credits)</li>
+</ul>
 
 <h2>We don't sell your data</h2>
 <p>We don't sell your data.</p>

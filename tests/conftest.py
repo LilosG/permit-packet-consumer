@@ -10,7 +10,7 @@ def _no_mapbox_token_unless_a_test_sets_one(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_rate_limits_unless_a_test_sets_them(monkeypatch):
     """The suite makes far more calls than one visitor would; test_rate_limit.py turns the limits back on."""
-    for bucket in ("SUGGEST", "PROPERTY", "PREVIEW"):
+    for bucket in ("SUGGEST", "PROPERTY", "PREVIEW", "PHOTOS"):
         monkeypatch.setenv(f"RATE_LIMIT_{bucket}", "0")
 
 
