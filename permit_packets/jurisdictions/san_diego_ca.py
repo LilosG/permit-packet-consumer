@@ -160,8 +160,6 @@ SAN_DIEGO = Jurisdiction(
                             "https://www.sandiego.gov/sites/default/files/legacy/development-services/pdf/industry/forms/ds1779a.pdf"),
                 Requirement("Stamped and signed electrical plan and calculations when plans are required", "one_line",
                             "https://www.sandiego.gov/development-services/permits/electrical-permit/plan"),
-                Requirement("Electrical Circuit Card DS-1779 used to plan simple no-plan electrical projects", "panel_schedule",
-                            "https://www.sandiego.gov/development-services/permits/electrical-permit/simple"),
             ),
             source_url="https://www.sandiego.gov/sites/default/files/legacy/development-services/pdf/industry/forms/ds1779.pdf",
             source_label="From the city's published pages",
