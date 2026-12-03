@@ -176,3 +176,23 @@ def test_a_run_that_finds_nothing_removes_an_older_file(tmp_path, monkeypatch):
     result = rs.research_city("san-diego-ca", "m", "j")
     assert result["accepted"] == [] and not old.exists()
     assert "not specific enough" in dict(result["rejected"])["generator.permit_required"]
+
+
+def test_scanned_pdf_falls_back_to_ocr_when_pdftotext_is_empty(monkeypatch):
+    class _Done:
+        stdout = b""
+    monkeypatch.setattr(rs.subprocess, "run", lambda *a, **k: _Done())
+    monkeypatch.setattr(rs, "_ocr_pdf_text", lambda path: "Electrical permits are required for EV chargers " * 15)
+    out = rs.page_text(b"%PDF-1.4 scanned-image-only", "application/pdf")
+    assert "Electrical permits are required for EV chargers" in out
+
+
+def test_import_and_ship_does_not_auto_merge_by_default(monkeypatch, tmp_path):
+    cmds = []
+    monkeypatch.setattr(rs, "run", lambda cmd: cmds.append(cmd))
+    monkeypatch.setattr(rs, "pin_last_verified", lambda: None)
+    report = tmp_path / "report.md"
+    report.write_text("# report\n")
+    rs.import_and_ship(["aurora-co"], report)
+    assert any("gh pr create" in c for c in cmds)
+    assert not any("gh pr merge" in c for c in cmds)

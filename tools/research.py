@@ -26,6 +26,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -189,14 +190,38 @@ def describe(fact: str, city: str) -> str:
 
 # ---------------------------------------------------------------- fetching
 
+def _ocr_pdf_text(pdf_path: str) -> str:
+    """OCR fallback for scanned municipal PDFs using pdftoppm + tesseract."""
+    if not (shutil.which("pdftoppm") and shutil.which("tesseract")):
+        return ""
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["pdftoppm", "-r", "200", "-png", pdf_path, f"{tmp}/page"], capture_output=True, timeout=300)
+        pages = sorted(Path(tmp).glob("page*.png"))
+        parts = [
+            subprocess.run(["tesseract", str(png), "-"], capture_output=True, timeout=120)
+            .stdout.decode("utf-8", "replace")
+            for png in pages
+        ]
+    return re.sub(r"\s+", " ", " ".join(parts)).strip()
+
+
 def page_text(body: bytes, content_type: str) -> str:
-    """Readable text of a page or PDF (whitespace collapsed), the way the importer reads it."""
+    """Readable text of a page or PDF (with -layout and OCR fallback), matching import_evidence.py."""
     if body[:1024].lstrip().startswith(b"%PDF") or "application/pdf" in content_type:
         with tempfile.NamedTemporaryFile(suffix=".pdf") as handle:
             handle.write(body)
             handle.flush()
-            text = subprocess.run(["pdftotext", handle.name, "-"], capture_output=True, timeout=120).stdout
-        return re.sub(r"\s+", " ", text.decode("utf-8", "replace"))
+            best = ""
+            for flags in ([], ["-layout"]):
+                out = subprocess.run(["pdftotext", *flags, handle.name, "-"], capture_output=True, timeout=120).stdout
+                candidate = re.sub(r"\s+", " ", out.decode("utf-8", "replace")).strip()
+                if len(normalize(candidate)) > len(normalize(best)):
+                    best = candidate
+            if len(normalize(best)) < 300:
+                ocr = _ocr_pdf_text(handle.name)
+                if len(normalize(ocr)) > len(normalize(best)):
+                    best = ocr
+        return best
     charset = re.search(r"charset=([\w-]+)", content_type)
     try:
         page = body.decode(charset.group(1) if charset else "utf-8", "replace")
@@ -246,19 +271,6 @@ def fetch_in_browser(urls: list[str]) -> dict[str, str]:
                 pass
         browser.close()
     return out
-
-
-def windows(text: str, limit: int = PAGE_CHARS) -> str:
-    """The parts of a long page that mention permits, plans, owners and the job types."""
-    if len(text) <= limit:
-        return text
-    sentences = re.split(r"(?<=[.!?:;])\s+", text)
-    keep = set()
-    for i, sentence in enumerate(sentences):
-        if KEYWORDS.search(sentence):
-            keep.update((i - 1, i, i + 1))
-    picked = " … ".join(sentences[i] for i in sorted(keep) if 0 <= i < len(sentences))
-    return picked[:limit]
 
 
 # ---------------------------------------------------------------- evidence gate (fixed rules, no model)
@@ -588,7 +600,7 @@ def pin_last_verified() -> None:
     subprocess.run([sys.executable, "-c", code], check=True, cwd=ROOT)
 
 
-def import_and_ship(keys: list[str], report: Path) -> None:
+def import_and_ship(keys: list[str], report: Path, *, auto_merge: bool = False) -> None:
     branch = f"research-{TODAY}-{hashlib.sha1(','.join(keys).encode()).hexdigest()[:6]}"
     py = sys.executable
     run("git checkout main && git pull --ff-only")  # new evidence files are untracked, so they come along
@@ -597,13 +609,16 @@ def import_and_ship(keys: list[str], report: Path) -> None:
     pin_last_verified()
     run(f"{py} -m pytest -q -n auto tests/test_city_compliance.py tests/test_title_block.py tests/test_jurisdictions.py")
     run("git add evidence permit_packets/jurisdictions tests/test_title_block.py")
-    run(f'git commit -m "Automated research: {", ".join(keys)}"')
+    run(f'git commit -m "City compliance batch ({len(keys)} cities): {", ".join(keys)}"')
     run(f"git push -u origin {branch}")
-    run(f'gh pr create --base main --head {branch} --title "Automated research: {len(keys)} cities" '
+    run(f'gh pr create --base main --head {branch} --title "City compliance batch: {", ".join(keys)}" '
         f'--body-file "{report}"')
-    run(f"gh pr checks {branch} --watch --fail-fast")
-    run(f"gh pr merge {branch} --squash --delete-branch")
-    run("git checkout main && git pull --ff-only")
+    if auto_merge:
+        run(f"gh pr checks {branch} --watch --fail-fast")
+        run(f"gh pr merge {branch} --squash --delete-branch")
+        run("git checkout main && git pull --ff-only")
+    else:
+        print(f"\n[PR READY FOR REVIEW] Branch {branch} pushed and PR opened. Review & merge when ready.")
 
 
 # ---------------------------------------------------------------- main
@@ -617,7 +632,7 @@ def check(model: str) -> None:
         near = sorted(i for i in ids if i and "deepseek" in i)[:15]
         raise SystemExit(f"Model {model!r} not found on OpenRouter. DeepSeek models available: {near}")
     print(f"model: {model} (available)")
-    for tool in ("pdftotext", "gh", "git"):
+    for tool in ("pdftotext", "pdftoppm", "tesseract", "gh", "git"):
         found = subprocess.run(["which", tool], capture_output=True).returncode == 0
         print(f"{tool}: {'found' if found else 'MISSING'}")
     from playwright.sync_api import sync_playwright  # noqa: F401
@@ -629,33 +644,44 @@ def check(model: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cities", help="comma-separated city keys, or 'all'")
+    parser.add_argument("--next-batch", type=int, default=0,
+                        help="pull the next N priority cities from tools/compliance_matrix.py")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--judge-model", default=DEFAULT_JUDGE)
     parser.add_argument("--check", action="store_true", help="verify the setup and exit")
     parser.add_argument("--import", dest="do_import", action="store_true",
-                        help="after research: import, test, commit, open a PR, wait for CI and merge")
+                        help="after research: import, run compliance tests, and open a PR for review")
+    parser.add_argument("--auto-merge", action="store_true",
+                        help="wait for CI and auto-merge the PR (off by default; human review recommended)")
     args = parser.parse_args()
     if args.check:
         check(args.model)
         return
-    if not args.cities:
-        parser.error("--cities is required (or --check)")
+    if not args.cities and args.next_batch <= 0:
+        parser.error("--cities or --next-batch is required (or --check)")
     sys.path.insert(0, str(ROOT))
     from permit_packets.jurisdictions import KNOWN
     known = sorted(j.key for j in KNOWN.values())
-    keys = known if args.cities == "all" else [k.strip() for k in args.cities.split(",") if k.strip()]
+    if args.next_batch > 0:
+        from compliance_matrix import audit_all
+        keys = [a.key for a in audit_all() if a.tier < 3][: args.next_batch]
+        print(f"Selected next {len(keys)} priority cities: {', '.join(keys)}", flush=True)
+    else:
+        keys = known if args.cities == "all" else [k.strip() for k in args.cities.split(",") if k.strip()]
     unknown = [k for k in keys if k not in known]
     if unknown:
         raise SystemExit(f"Unknown city keys: {unknown}")
     CACHE.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
     lines = [f"# Automated research, {TODAY}", "", f"Model: {args.model}; check: {args.judge_model}", ""]
+    total_accepted = 0
     for key in keys:
         print(f"\n== {key}", flush=True)
         try:
             r = research_city(key, args.model, args.judge_model)
         except Exception as exc:  # one city failing must not stop the batch
             r = {"key": key, "city": key, "asked": [], "accepted": [], "rejected": [("all", f"error: {exc}")]}
+        total_accepted += len(r["accepted"])
         still = [f for f in r["asked"] if f not in {a[0] for a in r["accepted"]}]
         summary = [f"Asked: {len(r['asked'])} facts. Found: {len(r['accepted'])}.", ""]
         summary += [f"- found `{f}` = {v!r} ({u})\n    quote: \"{q[:220]}\"" for f, v, u, q in r["accepted"]]
@@ -671,7 +697,10 @@ def main() -> None:
     report.write_text("\n".join(lines) + "\n")
     print(f"\nReport: {report.relative_to(ROOT)}")
     if args.do_import:
-        import_and_ship(keys, report)
+        if total_accepted == 0:
+            print("\n[SKIPPED IMPORT] 0 verified facts accepted in this batch — no PR opened.")
+        else:
+            import_and_ship(keys, report, auto_merge=args.auto_merge)
 
 
 if __name__ == "__main__":

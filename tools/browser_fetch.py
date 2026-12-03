@@ -7,6 +7,7 @@ the file's bytes through Chrome's own network stack instead, so PDFs come back a
 from __future__ import annotations
 
 import base64
+import os
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
@@ -21,11 +22,12 @@ FETCH_JS = """async (u) => {
 
 
 def launch(playwright):
-    """A visible Chrome (the real browser when installed, else Playwright's own)."""
+    """Chrome browser (visible on desktop by default; set RESEARCH_HEADLESS=1 for headless servers)."""
+    headless = os.environ.get("RESEARCH_HEADLESS", "").strip().lower() in {"1", "true", "yes"}
     try:
-        return playwright.chromium.launch(channel="chrome", headless=False, args=LAUNCH_ARGS)
+        return playwright.chromium.launch(channel="chrome", headless=headless, args=LAUNCH_ARGS)
     except Exception:
-        return playwright.chromium.launch(headless=False, args=LAUNCH_ARGS)
+        return playwright.chromium.launch(headless=headless, args=LAUNCH_ARGS)
 
 
 def read_url(context, url: str) -> tuple[bytes, str]:
@@ -35,13 +37,23 @@ def read_url(context, url: str) -> tuple[bytes, str]:
         try:
             page.goto(url, wait_until="domcontentloaded", timeout=60000)
         except Exception:
-            pass  # a PDF can end the navigation early; the fetch below still works
+            pass  # a PDF download/viewer can end navigation early; the network fetches below still work
         page.wait_for_timeout(1500)
         try:
             res = page.evaluate(FETCH_JS, url)
             body = base64.b64decode(res["b64"])
             if res["status"] < 400 and (body[:5] == b"%PDF" or "pdf" in res["type"].lower()):
                 return body, res["type"] or "application/pdf"
+        except Exception:
+            pass
+        # Fallback: Playwright's context API request shares cookies/session and reads direct PDF downloads cleanly
+        try:
+            api_res = context.request.get(url, timeout=45000)
+            if api_res.status < 400:
+                body = api_res.body()
+                ctype = api_res.headers.get("content-type", "")
+                if body[:5] == b"%PDF" or "pdf" in ctype.lower():
+                    return body, ctype or "application/pdf"
         except Exception:
             pass
         try:
