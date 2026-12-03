@@ -97,7 +97,7 @@ def audit_city(j: Jurisdiction) -> CityAudit:
 
 def audit_all() -> list[CityAudit]:
     seen: dict[str, Jurisdiction] = {j.key: j for j in KNOWN.values()}
-    return sorted((audit_city(j) for j in seen.values()), key=lambda a: (a.tier, a.verified_facts, a.key))
+    return sorted((audit_city(j) for j in seen.values()), key=lambda a: (a.tier, not a.is_stub, a.verified_facts, a.key))
 
 
 def main() -> None:

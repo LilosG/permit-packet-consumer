@@ -417,7 +417,7 @@ def windows(text: str, limit: int = PAGE_CHARS, words: str = "") -> str:
     for i, sentence in enumerate(sentences):
         if pattern.search(sentence):
             keep.update((i - 1, i, i + 1))
-    picked = " … ".join(sentences[i] for i in sorted(keep) if 0 <= i < len(sentences))
+    picked = "\n[...]\n".join(sentences[i] for i in sorted(keep) if 0 <= i < len(sentences))
     return picked[:limit]
 
 
@@ -447,8 +447,9 @@ def extract(model: str, city: str, state: str, facts: list[str], pages: dict[str
             "for code_edition, include 'NEC'/'National Electrical Code' AND the 4-digit edition year. When the answer "
             "comes from a list, copy the list's lead-in together with the item if they fit within 60 words.\n"
             "4. If no source answers a question, leave it out. Do not guess.\n"
-            "5. value: for permit_required yes/no; for plans_required yes/no/depends; for who_may_file use "
-            "owner_may_file true/false; for code_edition a short text like '2023 NEC'.\n\n"
+            "5. value: for permit_required use \"yes\" or \"no\"; for plans_required use \"yes\", \"no\", or \"depends\"; "
+            "for who_may_file use JSON boolean true or false (not a string); for code_edition use a short string like '2023 NEC'. "
+            "Never copy a quote across a [...] break.\n\n"
             'Return JSON: {"facts": [{"fact": "<fact id>", "value": ..., "conditions": "<limits or none>", '
             '"effective_date": "<YYYY-MM-DD or unknown, code_edition only>", "quote": "<exact text>", '
             '"url": "<the SOURCE url it came from>"}]}\n\n' + sources)},
@@ -483,6 +484,8 @@ def judge(model: str, city: str, fact: str, item: dict, context: str = "") -> tu
             "state agency apply to the city unless the text says the city is exempt).\n"
             "- Yes for code_edition when the quote confirms the claimed NEC edition year; ignore effective_date "
             "differences or omissions.\n"
+            "- Yes for solar_storage when the quote states a permit or plans are required for residential rooftop "
+            "solar/PV (if solar alone requires it, solar with battery also requires it).\n"
             "- No when the quote is only a vague catch-all about general electrical/building work without naming this "
             "job type, applies only to commercial/non-residential work, is a bare heading, a fee-table fragment, or "
             "only describes licensing when the question asks about permit/plans.\n"
