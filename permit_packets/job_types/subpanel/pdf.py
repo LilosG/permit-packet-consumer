@@ -223,6 +223,10 @@ class OneLine(Flowable):
         box(xs[2], f"SUBPANEL {job.subpanel_amps} A",
             [f"{job.subpanel_amps} A bus", f"{job.feeder_breaker_amps} A feeder breaker",
              LOCATION_LABELS[job.location].capitalize()])
+        from permit_packets.core.cad import cad_symbol
+        cad_symbol(c, "SYM-METER", xs[0] + box_w / 2, mid, 10, label="M")
+        cad_symbol(c, "SYM-PANEL", xs[1] + box_w / 2, mid, 10, label="P")
+        cad_symbol(c, "SYM-SUBPANEL", xs[2] + box_w / 2, mid, 10, label="S")
 
         c.setStrokeColor(INK)
         c.setLineWidth(1.5)

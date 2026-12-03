@@ -803,9 +803,11 @@ def order_status(access_token: str) -> JSONResponse:
         job_type = _job_type(order["job_slug"])
         only = _allowed_sheets(order, job_type)
         zip_ok = not _single_pdf_only(order["payload"])
+        cad_url = f"/api/orders/{access_token}/cad" if _cad_enabled(order) else None
         view.update({
             "pdf_url": f"/api/orders/{access_token}/pdf",
             "documents_url": f"/api/orders/{access_token}/documents" if zip_ok else None,
+            "cad_url": cad_url,
         })
         if only is not None:  # the Panel Capacity Report: just its two sheets, no city submission pages
             _freeze_quietly(order)  # every paid order is stored at its first touch, this one included
@@ -839,14 +841,26 @@ def _pdf_download(content: bytes, name: str, inline: bool = False) -> Response:
 # once and stored (delivery.py), and downloads are short-lived links to that stored copy; without storage (local
 # runs and tests) the same function's bytes are served directly.
 
+def _cad_enabled(order: dict[str, Any]) -> bool:
+    return order.get("tier") in ("instant_packet", "city_checked_24h")
+
+
 def _paid_build(order: dict[str, Any]) -> tuple[JobType, PacketResult]:
+    if _cad_enabled(order):
+        from permit_packets.core.cad import collect_cad
+
+        with collect_cad():
+            return _build(order["job_slug"], order["payload"], preview=False, report_set=False,
+                          order_id=order["id"])
     return _build(order["job_slug"], order["payload"], preview=False, report_set=order["tier"] == "load_calc",
                   order_id=order["id"])
 
 
 def _paid_file_names(order: dict[str, Any], job_type: JobType, result: PacketResult) -> list[str]:
-    """Every file this order delivers: the combined PDF and, unless the city takes one PDF only, the ZIP and each sheet."""
+    """Every file this order delivers: the combined PDF, optional CAD archive, and ZIP/sheets."""
     names = [delivery.PDF]
+    if _cad_enabled(order) and result.cad_zip:
+        names.append(delivery.CAD)
     if _single_pdf_only(order["payload"]):
         return names
     only = _allowed_sheets(order, job_type)
@@ -866,6 +880,9 @@ def _paid_file(order: dict[str, Any], job_type: JobType, result: PacketResult, n
         report = packet_subset_pdf(result.pdf, stems, only)
         return delivery.RenderedFile(f"{code}-panel-capacity-report.pdf", "application/pdf",
                                      _with_summary(order["payload"], result, report, preview=False))
+    if name == delivery.CAD:
+        assert result.cad_zip is not None
+        return delivery.RenderedFile(f"{code}-{job_type.slug}-cad-dxf.zip", "application/zip", result.cad_zip)
     if name == delivery.ZIP:
         content = packet_documents_zip(result.pdf, stems, only)
         if only is None:
@@ -982,6 +999,14 @@ def order_preview_pages(access_token: str) -> JSONResponse:
 def order_pdf(access_token: str) -> Response:
     """The clean combined PDF. A load_calc order gets just its two sheets and the summary."""
     return _deliver(_paid_order(access_token), delivery.PDF)
+
+
+@app.get("/api/orders/{access_token}/cad")
+def order_cad(access_token: str) -> Response:
+    order = _paid_order(access_token)
+    if not _cad_enabled(order):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "AutoCAD files are included on Instant Permit Packet and 24-Hour City-Checked orders")
+    return _deliver(order, delivery.CAD)
 
 
 @app.get("/api/orders/{access_token}/documents")

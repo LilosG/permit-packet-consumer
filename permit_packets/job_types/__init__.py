@@ -50,6 +50,7 @@ class PacketResult:
     """The finished PDF and the JSON the page shows beside it (everything but the page images)."""
     pdf: bytes
     body: dict
+    cad_zip: bytes | None = None
 
 
 @dataclass(frozen=True)

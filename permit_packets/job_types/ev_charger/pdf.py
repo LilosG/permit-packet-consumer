@@ -192,6 +192,12 @@ class OneLine(Flowable):
         box(charger_x, "EV CHARGER",
             [f"{job.charger_amps} A Level 2", f"{packet.charger_va:,} VA", "UL listed"])
         xs.append(charger_x)
+        from permit_packets.core.cad import cad_symbol
+        cad_symbol(c, "SYM-METER", xs[0] + box_w / 2, mid, 10, label="M")
+        cad_symbol(c, "SYM-PANEL", xs[1] + box_w / 2, mid, 10, label="P")
+        if packet.disconnect_amps:
+            cad_symbol(c, "SYM-DISCONNECT", 290 + box_w / 2, mid, 10, label="D")
+        cad_symbol(c, "SYM-EVSE", charger_x + box_w / 2, mid, 10, label="EV")
 
         c.setStrokeColor(INK)
         c.setLineWidth(1.5)
