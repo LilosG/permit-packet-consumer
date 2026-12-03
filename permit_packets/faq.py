@@ -10,7 +10,7 @@ FAQ: list[tuple[str, str]] = [
      POSITIONING + " Who can file depends on your city. Many let homeowners file for work they do themselves on their own home; "
      'some require a licensed electrician for all electrical work. See <a href="/permits/">the permit rules for your city</a>.'),
     ("What's in a packet?",
-     'A cover sheet with code notes, a site plan on aerial imagery with your lot lines, a single-line diagram, an NEC Article 220 load calculation with panel schedule, and the manufacturer cut sheets, as one PDF or a ZIP of individual files.'),
+     'A cover sheet with code notes, a site plan on aerial imagery with your lot lines, a single-line diagram, an NEC Article 220 load calculation with panel schedule, labeled site photo sheets (when you upload photos), manufacturer UL cut sheets, and editable AutoCAD files (.dwg + .dxf), delivered as one combined PDF and a ZIP of individual files.'),
     ('How long does it take?',
      'Most packets are generated in under 5 minutes. The 24-Hour City-Checked Packet is reviewed and released within 24 hours.'),
     ('Is this stamped by an engineer?',
@@ -22,7 +22,7 @@ FAQ: list[tuple[str, str]] = [
     ('Can a homeowner pull their own permit?',
      "Many cities allow owner-builder permits for a home you live in, and rules vary. Choose \"I'm a homeowner doing the work myself\" when the wizard asks who the packet is for, and the packet prints your name with no license number."),
     ('Can my electrician use it?',
-     "Yes. Choose \"I'm an electrician\" (or the contractor option) and the packet prints their license number in the title block."),
+     'Yes. Choose "I\'m an electrician" (or the contractor option) to print your company name, license number, and optional logo in the title block, download editable AutoCAD files (.dwg + .dxf), and lower your per-job cost with prepaid <a href="/pro-credits/">Pro Credits</a>.'),
     ('How does payment work?',
      'You pay securely through Square. Once the payment goes through, your order unlocks automatically. We email you the link to your order page; lost it? Use Find my order.'),
     ('Can I get a refund?',

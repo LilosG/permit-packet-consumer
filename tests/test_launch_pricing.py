@@ -124,7 +124,8 @@ def test_home_hero_and_metric_copy(client, at):
     at(DEC_15)
     page = text_of(client.get("/"))
     assert ("CAD drafters and permit services charge $300–$500+ to prepare permit plans like this. Build yours from one "
-            "address in minutes: site plan, single-line diagram, load calc, panel schedule and UL cut sheets.") in page
+            "address in minutes: site plan, single-line diagram, load calc, panel schedule and UL cut sheets—plus labeled "
+            "site photo sheets and editable AutoCAD (.dwg + .dxf) files.") in page
     assert "Any US address · Complete packet $59 (reg. $89) · Preview free" in page
     assert "$59 vs $300–$500+" in page and "Typical CAD drafter & permit service fee" in page
     assert "Electricians charge customers" not in page and "What electricians charge" not in page
@@ -196,4 +197,4 @@ def test_no_hardcoded_old_prices_in_the_source():
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if re.search(r"\$(39|89|169)\b", line):
                 bad.append(f"{path.relative_to(root)}:{number}")
-    assert bad == ["permit_packets/templates/home.html:154"], bad  # a competitor's price, not ours
+    assert bad == ["permit_packets/templates/home.html:180"], bad  # a competitor's price, not ours

@@ -136,4 +136,4 @@ NAV_CALCS = [
     ]),
 ]
 NAV_CALCS_ALL = ("All 8 Free Calculators", "/tools/")
-NAV_LINKS = [("Sample Packet", "/sample-packet/"), ("Pricing", "/pricing/")]
+NAV_LINKS = [("Sample Packet", "/sample-packet/"), ("Pricing", "/pricing/"), ("Pro Credits", "/pro-credits/")]

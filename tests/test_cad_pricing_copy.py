@@ -27,3 +27,14 @@ def test_pricing_comparison_table_maps_photos_and_cad_to_the_right_tiers():
     table = _page("/pricing/")
     assert '<tr><th scope="row">Site photos included</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>' in table
     assert '<tr><th scope="row">AutoCAD files (.dwg + .dxf)</th><td>No</td><td>Yes</td><td>Yes</td></tr>' in table
+
+
+def test_homepage_dual_audience_switch_and_cad_photo_value_props():
+    home = _page("/")
+    assert 'data-aud="diy"' in home and 'data-aud="electrician"' in home
+    assert "Editable AutoCAD (.DWG + .DXF) & City Photo Sheets Included" in home
+    assert "Grab 3 Instant Permit Packets for $" in home
+    sample = _page("/sample-packet/")
+    assert "Also included when you unlock: AutoCAD (.dwg + .dxf) & Site Photo Sheets" in sample
+    llms_full = _page("/llms-full.txt")
+    assert "Editable AutoCAD Drawings (.dwg + .dxf)" in llms_full

@@ -18,6 +18,16 @@
 {% if loop.index == 2 %}{{ cta_band("/start/?job=ev-charger", "Preview your own packet free.") }}{% endif %}
 {% endfor %}
 
+<section class="section-card cad-sample-box">
+  <h2>Also included when you unlock: AutoCAD (.dwg + .dxf) &amp; Site Photo Sheets</h2>
+  <p>Alongside the combined submittal PDF and split-sheet portal ZIP shown above, Instant and 24-Hour City-Checked packets include:</p>
+  <ul>
+    <li><b>Editable AutoCAD files (.dwg + .dxf):</b> Layered site plan and single-line riser drawings dimensioned in true feet—ready to open in AutoCAD, share with a general contractor, or hand to a PE when a stamp is required.</li>
+    <li><b>Formatted Site Photo Sheets:</b> Upload jobsite phone photos of the main panel, meter socket, breaker directory, and equipment wall during Step 2; they are automatically captioned and arranged onto clean permit sheets.</li>
+    <li><b>Contractor Title Block &amp; Pro Credits:</b> Licensed electricians and contractors print their company name, license number, and logo on every sheet, and can grab 3 packets for ${{ pricing.pack_price(pricing.STARTER_PACK) }} with <a href="/pro-credits/">Prepaid Pro Credits</a>.</li>
+  </ul>
+</section>
+
 <h2>What does a packet look like for other jobs?</h2>
 <p>The sheets change with the job. Each job page lists its own.</p>
 {{ link_cards(job_links, "job-grid-compact", ["i-route", "i-panel", "i-diagram", "i-thermo", "i-gauge", "i-calc"]) }}

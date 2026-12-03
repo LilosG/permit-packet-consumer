@@ -31,8 +31,8 @@ DESCRIPTION_MAX = 155
 # The homepage description: also the one-line description in /llms.txt.
 HOME_TITLE = "Electrical Permit Packet Generator: Plans & Load Calcs"
 HOME_DESCRIPTION = (
-    "Generate a residential electrical permit packet from one address: site plan, single-line diagram, "
-    "load calc and cut sheets. Free watermarked preview.")
+    "Generate electrical permit packets from one address: site plan, single-line, NEC 220 calc, "
+    "site photos and AutoCAD (.dwg/.dxf). Free preview.")
 
 # Each package's display name; prices live in permit_packets/pricing.py.
 TIER_NAMES = pricing.TIER_NAMES
@@ -403,6 +403,15 @@ def llms_full_txt() -> str:
     ]
     for key, name, desc, _pop in content.TIERS:
         out.append(f"- **{pricing.money(pricing.price(key))} — {name}**: {desc}")
+    out += [
+        "",
+        "## Deliverables Included (PDF, Site Photos & Editable AutoCAD .DWG/.DXF)",
+        "",
+        "- **Combined Submittal PDF & Split-File Portal ZIP**: Ready for single-file or per-sheet municipal portal uploads.",
+        "- **Editable AutoCAD Drawings (.dwg + .dxf)**: True-foot scaled site plan and single-line riser CAD files included with Instant and 24-Hour City-Checked packets.",
+        "- **Formatted Site Photo Sheets**: Upload jobsite photos of the main panel, meter, breaker directory and install location onto labeled permit sheets.",
+        "- **Contractor Title Block & Pro Credits**: Licensed electricians and contractors print their company name, license number and logo on every drawing sheet, and save per job with prepaid Pro Credits (including the 3-credit First-Time Contractor Starter Pack at https://myelectricalpermit.com/pro-credits/).",
+    ]
     out += ["", "## Supported Residential Electrical Permit Generators", ""]
     for h in content.HUBS.values():
         out.append(f"- **{h.h1}** ({absolute(h.path)}): {h.answer}")

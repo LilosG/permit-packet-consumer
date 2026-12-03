@@ -62,6 +62,11 @@
       <p class="note" id="credit-note" hidden></p>
       <p class="note" id="one-pdf" hidden>This city takes one combined PDF, so upload the PDF as a single file.</p>
     </div>
+    <div class="panel pro-order-upsell" id="pro-upsell" hidden>
+      <h2>Pulling more permits this year?</h2>
+      <p class="lead" style="margin:4px 0 14px">Lock in prepaid <b>Pro Credits</b> (starting with our 3-packet Contractor Starter Pack) to cut your per-job cost—every credit includes your license # in the title block, site photos, and AutoCAD (.dwg + .dxf) files.</p>
+      <div class="actions" style="margin-top:0"><a class="button quiet" href="/pro-credits/">View Contractor Credit Packs &rarr;</a></div>
+    </div>
     <div class="panel" data-packet-only>
       <h2>Submit to <span id="city-name"></span></h2>
       <p id="submit-how"></p>
@@ -193,6 +198,7 @@
       $('cad').textContent = hasDwg ? 'Download AutoCAD (.dwg + .dxf ZIP)' : 'Download AutoCAD (.dxf ZIP)';
     }
     $('one-pdf').hidden = Boolean(order.documents_url) || sheetsOnly;
+    if ($('pro-upsell')) $('pro-upsell').hidden = Boolean(sheetsOnly || order.source === 'credit');
     if (sheetsOnly) {
       $('paid').querySelector('.check-card strong').textContent = `Your ${((window.PP_PRICES || {}).tiers || {}).load_calc?.name || 'Panel Capacity Report'} is unlocked`;
       return;

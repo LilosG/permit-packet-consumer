@@ -10,6 +10,65 @@
     $('#hero-job').value = pill.dataset.job;
   }));
   const heroForm = $('#hero-form');
+  /* ---- Audience switch on hero card: Homeowner/DIY vs. Electrician/Pro (progressive enhancement, SEO-safe) ---- */
+  const audTabs = $$('.aud-tab');
+  const heroTitle = $('#hero-card-title');
+  const heroSub = $('#hero-card-sub');
+  const heroStep = $('#hero-step-note');
+  const sampleLink = $('#hero-sample-link');
+  const defaultSubHtml = heroSub ? heroSub.innerHTML : '';
+
+  function syncRoleLinks(proRole) {
+    $$('a[href]').forEach((link) => {
+      const raw = link.getAttribute('href') || '';
+      if (!raw.startsWith('/start/')) return;
+      try {
+        const url = new URL(raw, location.origin);
+        if (proRole) {
+          if (!url.searchParams.has('role')) url.searchParams.set('role', proRole);
+        } else if (url.searchParams.get('role') === 'electrician' && link.id !== 'aud-fixed') {
+          url.searchParams.delete('role');
+        }
+        link.setAttribute('href', url.pathname + url.search + url.hash);
+      } catch { /* ignore */ }
+    });
+  }
+
+  function applyAudience(mode, persist) {
+    const isPro = mode === 'electrician' || mode === 'contractor';
+    const proRole = mode === 'contractor' ? 'contractor' : 'electrician';
+    audTabs.forEach((btn) => btn.setAttribute('aria-pressed', String((btn.dataset.aud === 'electrician') === isPro)));
+    let roleInput = heroForm.querySelector('input[name="role"]');
+    if (isPro) {
+      if (!roleInput) {
+        roleInput = document.createElement('input');
+        roleInput.type = 'hidden';
+        roleInput.name = 'role';
+        heroForm.append(roleInput);
+      }
+      roleInput.value = proRole;
+      if (heroTitle) heroTitle.textContent = 'Start a Contractor Permit Packet';
+      if (heroStep) heroStep.textContent = 'Step 1 of 3 · Company & License # Title Block · ~2 min';
+      if (heroSub) heroSub.innerHTML = 'Includes editable <b>AutoCAD (.dwg + .dxf)</b>, site photos &amp; your license # · Preview free';
+      if (persist && window.PP) window.PP.saveRole(proRole);
+      syncRoleLinks(proRole);
+    } else {
+      if (roleInput) roleInput.remove();
+      if (heroTitle) heroTitle.textContent = 'Start Your Permit Packet';
+      if (heroStep) heroStep.textContent = 'Step 1 of 3 · Owner-Builder or Hiring · ~2 min';
+      if (heroSub) heroSub.innerHTML = defaultSubHtml;
+      if (persist && window.PP) window.PP.saveRole('diy');
+      if (sampleLink) sampleLink.setAttribute('href', sampleLink.getAttribute('href').replace(/[?&]role=electrician/, ''));
+      syncRoleLinks('');
+    }
+  }
+
+  if (audTabs.length) {
+    audTabs.forEach((btn) => btn.addEventListener('click', () => applyAudience(btn.dataset.aud, true)));
+    const initialRole = window.PP && window.PP.savedRole ? window.PP.savedRole() : '';
+    if (initialRole === 'electrician' || initialRole === 'contractor') applyAudience(initialRole, false);
+  }
+
   const heroSuggest = attachSuggest($('#hero-address'), $('#hero-suggestions'), () => heroForm.requestSubmit(), 'hero-suggestion');
   heroForm.addEventListener('submit', () => heroSuggest.cancel());
 
