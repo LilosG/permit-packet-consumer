@@ -241,10 +241,11 @@ class AerialSitePlan(Flowable):
         c.roundRect(bx, by, box_w, 36, 2, stroke=1, fill=1)
         c.setFillAlpha(1)
         x0, y0 = bx + 10, by + 10
-        c.setLineWidth(0.5)
         for i in range(4):
             c.setFillColor(INK if i % 2 == 0 else colors.white)
-            c.rect(x0 + i * segment, y0, segment, 4.5, stroke=1, fill=1)
+            c.rect(x0 + i * segment, y0, segment, 4.5, stroke=0, fill=1)
+        c.setLineWidth(0.5)
+        c.rect(x0, y0, 4 * segment, 4.5, stroke=1, fill=0)
         c.setFillColor(INK)
         c.setFont("Helvetica", 6.6)
         c.drawCentredString(x0, y0 + 7, "0")
@@ -410,13 +411,12 @@ def site_plan_page(
     outlined = outline_over_aerial and plan.aerial_jpeg and plan.primary_building is not None and plan.buildings
     if outlined:
         legend = [*legend, "Blue outline: house footprint"]
-    if plan.lot_area_sqft:
-        measures = [f"Lot area: {plan.lot_area_sqft:,} sq ft ({plan.lot_area_sqft / 43560:.2f} acres) from the parcel map",
-                    *measures]
     drawing = AerialSitePlan(plan, markers=markers, underground=underground,
                              width=side if sheet.landscape else sheet.content_w, side=side, ft_per_in=ft_per_in,
                              outline_over_aerial=bool(outlined))
-    head = [_p("Site Plan", H1), _p(address + (f". Parcel {plan.parcel_number}." if plan.parcel_number else "."), SMALL),
+    area = (f" Lot area {plan.lot_area_sqft:,} sq ft ({plan.lot_area_sqft / 43560:.2f} ac) from the parcel map."
+            if plan.lot_area_sqft else "")
+    head = [_p("Site Plan", H1), _p(address + (f". Parcel {plan.parcel_number}." if plan.parcel_number else ".") + area, SMALL),
             Spacer(1, 6)]
     if not sheet.landscape:
         return head + [
