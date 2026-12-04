@@ -121,6 +121,9 @@ MAPBOX_TILE_URL = "https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg
 MAPBOX_MAX_ZOOM = 20  # z20 at @2x is z21 detail: 0.06 m per pixel at US latitudes
 MAPBOX_TILE_LIMIT = 36
 WEB_MERCATOR_SPAN_M = 2 * math.pi * EARTH_RADIUS_M
+REGRID_ADDRESS_URL = "https://app.regrid.com/api/v2/us/parcels/address"
+REGRID_POINT_URL = "https://app.regrid.com/api/v2/us/parcels/point"
+REGRID_CREDIT = "Lot lines: Regrid Nationwide Parcels"
 
 
 
@@ -284,6 +287,7 @@ class Parcel:
     outline: list[LatLon]
     number: str
     house_number: str
+    credit: str = ""
 
 
 @dataclass(frozen=True)
@@ -624,31 +628,88 @@ def _parcel_fields(county: County) -> str:
 def _parcel(county: County, feature: dict) -> Parcel:
     attributes = feature["attributes"]
     return Parcel(
-        _rings(feature), str(attributes.get(county.parcel_field) or "").strip(), county.house_number(attributes),
+        _rings(feature),
+        str(attributes.get(county.parcel_field) or "").strip(),
+        county.house_number(attributes),
+        county.credit,
     )
+
+
+def _geojson_ring(geometry: dict | None) -> list[LatLon]:
+    """Extract the outer ring of a GeoJSON Polygon or MultiPolygon as [(lat, lon), ...]."""
+    if not isinstance(geometry, dict):
+        return []
+    gtype = geometry.get("type")
+    coords = geometry.get("coordinates") or []
+    ring = None
+    if gtype == "Polygon" and coords:
+        ring = coords[0]
+    elif gtype == "MultiPolygon" and coords and coords[0]:
+        ring = max((poly[0] for poly in coords if poly and poly[0]), key=len, default=None)
+    if not ring or len(ring) < 4:
+        return []
+    return [(float(lat), float(lon)) for lon, lat in ring[:-1]]
+
+
+def _regrid_parcel(feature: dict) -> Parcel | None:
+    """Parse a Regrid v2 GeoJSON feature. Reads only geometry, APN, and house number (never owner PII)."""
+    outline = _geojson_ring(feature.get("geometry"))
+    if not outline:
+        return None
+    props = feature.get("properties") or {}
+    fields = props.get("fields") if isinstance(props.get("fields"), dict) else props
+    apn = str(fields.get("parcelnumb") or fields.get("parcelnumb_no_formatting") or "").strip()
+    house_no = str(fields.get("saddno") or "").strip()
+    return Parcel(outline, apn, house_no, REGRID_CREDIT)
+
+
+def _regrid_features(client: httpx.Client, url: str, params: dict) -> list[dict]:
+    token = os.environ.get("REGRID_TOKEN", "").strip()
+    if not token:
+        return []
+    try:
+        response = client.get(
+            url,
+            timeout=10.0,
+            headers={"User-Agent": USER_AGENT},
+            params={**params, "return_custom": "false", "token": token},
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except (httpx.HTTPError, ValueError):
+        return []
+    container = payload.get("parcels") if isinstance(payload.get("parcels"), dict) else payload
+    return container.get("features") or [] if isinstance(container, dict) else []
 
 
 def parcel_at(client: httpx.Client, county_fips: str, point: LatLon) -> Parcel | None:
     county = COUNTIES.get(county_fips)
-    if not county:
-        return None
-    features = _arcgis_features(client, county.url, {
-        "geometry": f"{point[1]},{point[0]}", "outFields": _parcel_fields(county),
-    })
-    return _parcel(county, features[0]) if features else None
+    if county:
+        features = _arcgis_features(client, county.url, {
+            "geometry": f"{point[1]},{point[0]}", "outFields": _parcel_fields(county),
+        })
+        return _parcel(county, features[0]) if features else None
+    features = _regrid_features(client, REGRID_POINT_URL, {"lat": point[0], "lon": point[1], "limit": 1})
+    return _regrid_parcel(features[0]) if features else None
 
 
 def parcel_for_address(client: httpx.Client, match: Match) -> Parcel | None:
     county = COUNTIES.get(match.county_fips)
-    if not county or not match.house_number.isdigit() or not match.street_name:
+    if county:
+        if not match.house_number.isdigit() or not match.street_name:
+            return None
+        features = _arcgis_features(client, county.url, {
+            "where": county.address_where(match.house_number, match.street_name) + (
+                f" AND {county.type_where(match.street_type)}" if county.type_where and match.street_type else ""),
+            "outFields": _parcel_fields(county),
+        })
+        features = [feature for feature in features if _rings(feature)]
+        return _parcel(county, features[0]) if len(features) == 1 else None
+    if not match.address:
         return None
-    features = _arcgis_features(client, county.url, {
-        "where": county.address_where(match.house_number, match.street_name) + (
-            f" AND {county.type_where(match.street_type)}" if county.type_where and match.street_type else ""),
-        "outFields": _parcel_fields(county),
-    })
-    features = [feature for feature in features if _rings(feature)]
-    return _parcel(county, features[0]) if len(features) == 1 else None
+    features = _regrid_features(client, REGRID_ADDRESS_URL, {"query": match.address, "limit": 2})
+    parsed = [p for p in (_regrid_parcel(f) for f in features) if p]
+    return parsed[0] if len(parsed) == 1 else None
 
 
 def map_location(client: httpx.Client, match: Match, address: str) -> LatLon | None:
@@ -734,7 +795,9 @@ def assemble_property(
         buildings.append(outline)
 
     credits = [footprint_credit(county_fips, features)] if features else []
-    if lot:
+    if lot and parcel and parcel.credit:
+        credits.append(parcel.credit)
+    elif lot:
         credits.append(COUNTIES[county_fips].credit)
     on_record = parcel.house_number if parcel else ""
     return FoundProperty(
