@@ -134,6 +134,37 @@ def breadcrumb(items: list[tuple[str, str]]) -> dict:
         for position, (name, url) in enumerate(items, start=1)]}
 
 
+def pack_catalog(path: str = "/pro-credits/") -> dict:
+    """OfferCatalog JSON-LD for prepaid contractor credit packs, read live from pricing.py."""
+    url = absolute(canonical_path(path))
+    items = []
+    for key in (pricing.STARTER_PACK, *pricing.PACKS):
+        credits = pricing.pack_credits(key)
+        name = (
+            f"First-Time Contractor Starter Pack ({credits} Credits)"
+            if key == pricing.STARTER_PACK
+            else f"{credits}-Credit Prepaid Permit Packet Pack"
+        )
+        offer = {
+            "@type": "Offer",
+            "name": name,
+            "price": str(pricing.pack_price(key)),
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": url,
+        }
+        if pricing.launch_active():
+            offer["priceValidUntil"] = pricing.LAUNCH_ENDS.date().isoformat()
+        items.append(offer)
+    return {
+        "@context": "https://schema.org",
+        "@type": "OfferCatalog",
+        "name": "Prepaid Electrical Permit Packet Credit Packs",
+        "url": url,
+        "itemListElement": items,
+    }
+
+
 def faq(qas: list[tuple[str, str]]) -> dict:
     """FAQPage from (question, plain-text answer) pairs."""
     return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [

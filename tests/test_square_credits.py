@@ -362,14 +362,15 @@ def test_the_starter_card_on_pro_credits(client, monkeypatch):
     freeze(monkeypatch, AFTER_WINDOW)
     html = client.get("/pro-credits/").text
     assert f"First-Time Contractor Starter Pack — 3 Credits for ${pricing.STARTER_LAUNCH}" in html
-    assert "Pay the regular single-packet rate, get 2 bonus packets included · Limit 1 per shop" in html
+    assert "$29.67 per packet · Save $88 (50%) vs. 3 single packets · Limit 1 per shop" in html
     assert f'data-pack="{STARTER}"' in html and len(re.findall(r'class="pack-form\b', html)) == 4
     assert html.index('id="starter"') < html.index('id="packs"')
-    # After launch the starter no longer costs the single-packet rate, so the page stops saying it does.
+    assert '"@type": "OfferCatalog"' in html and '"@type": "FAQPage"' in html
+    # After launch the starter switches cleanly to regular pricing with no strikethrough.
     freeze(monkeypatch, datetime.datetime(2027, 1, 2, tzinfo=pricing.TZ))
     html = client.get("/pro-credits/").text
     assert f"3 Credits for ${pricing.STARTER_REGULAR}" in html and "Limit 1 per shop" in html
-    assert "single-packet rate" not in html and 'class="starter-was"' not in html
+    assert "$59.67 per packet · Save $88 (33%) vs. 3 single packets" in html and 'class="starter-was"' not in html
 
 
 @pytest.mark.parametrize("path", ["/for/electricians/", "/for/contractors/"])

@@ -18,8 +18,8 @@ LAUNCH = {"load_calc": 29, "instant_packet": 59, "city_checked_24h": 109}
 LAUNCH_ENDS = datetime.datetime(2026, 12, 31, 23, 59, 59, tzinfo=TZ)
 
 PACKS = {"pack_5": 5, "pack_10": 10, "pack_25": 25}  # credits
-PACK_REGULAR = {"pack_5": 299, "pack_10": 449, "pack_25": 899}
-PACK_LAUNCH = {"pack_5": 199, "pack_10": 349, "pack_25": 749}
+PACK_REGULAR = {"pack_5": 275, "pack_10": 449, "pack_25": 875}
+PACK_LAUNCH = {"pack_5": 175, "pack_10": 299, "pack_25": 625}
 
 # The one-time Starter Pack (limit 1 per email). Kept out of PACKS: it isn't a repeat-purchase pack and gets no bonus.
 STARTER_PACK = "pack_starter"
@@ -97,6 +97,14 @@ def pack_credits(key: str, now: datetime.datetime | None = None) -> int:
 
 def per_credit(key: str, now: datetime.datetime | None = None) -> float:
     return round(pack_price(key, now) / pack_credits(key, now), 2)
+
+
+def pack_savings_vs_single(key: str, now: datetime.datetime | None = None) -> tuple[int, int]:
+    """(dollars saved, rounded percent saved) vs buying the same number of single Instant Permit Packets."""
+    single_total = price("instant_packet", now) * pack_credits(key, now)
+    saved = max(0, single_total - pack_price(key, now))
+    pct = round(saved * 100 / single_total) if single_total else 0
+    return saved, pct
 
 
 def launch_end_label() -> str:

@@ -22,8 +22,8 @@ def test_constants():
     assert pricing.REGULAR == {"load_calc": 39, "instant_packet": 89, "city_checked_24h": 149}
     assert pricing.LAUNCH == {"load_calc": 29, "instant_packet": 59, "city_checked_24h": 109}
     assert pricing.PACKS == {"pack_5": 5, "pack_10": 10, "pack_25": 25}
-    assert pricing.PACK_REGULAR == {"pack_5": 299, "pack_10": 449, "pack_25": 899}
-    assert pricing.PACK_LAUNCH == {"pack_5": 199, "pack_10": 349, "pack_25": 749}
+    assert pricing.PACK_REGULAR == {"pack_5": 275, "pack_10": 449, "pack_25": 875}
+    assert pricing.PACK_LAUNCH == {"pack_5": 175, "pack_10": 299, "pack_25": 625}
     assert pricing.BONUS_CREDITS == {"pack_5": 6, "pack_10": 13, "pack_25": 33}
     assert pricing.launch_end_label() == "Dec 31"
 
@@ -73,10 +73,14 @@ def test_pack_credits_and_per_credit():
         assert pricing.pack_credits(key, IN_BONUS) == pricing.BONUS_CREDITS[key]
         assert pricing.pack_credits(key, DEC_15) == base
         assert pricing.pack_credits(key, JAN_2) == base
-    assert pricing.per_credit("pack_5", BEFORE_BONUS) == round(199 / 5, 2) == 39.8
-    assert pricing.per_credit("pack_5", IN_BONUS) == round(199 / 6, 2) == 33.17
-    assert pricing.per_credit("pack_25", IN_BONUS) == round(749 / 33, 2) == 22.70
+    assert pricing.per_credit("pack_5", BEFORE_BONUS) == round(175 / 5, 2) == 35.0
+    assert pricing.per_credit("pack_5", IN_BONUS) == round(175 / 6, 2) == 29.17
+    assert pricing.per_credit("pack_25", IN_BONUS) == round(625 / 33, 2) == 18.94
     assert pricing.per_credit("pack_10", JAN_2) == round(449 / 10, 2) == 44.9
+    assert pricing.pack_savings_vs_single(pricing.STARTER_PACK, DEC_15) == (88, 50)
+    assert pricing.pack_savings_vs_single("pack_10", DEC_15) == (291, 49)
+    assert pricing.pack_savings_vs_single("pack_25", DEC_15) == (850, 58)
+    assert pricing.pack_savings_vs_single("pack_25", JAN_2) == (1350, 61)
 
 
 def test_a_naive_now_is_los_angeles_time():

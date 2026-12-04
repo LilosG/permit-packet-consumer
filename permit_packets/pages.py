@@ -274,14 +274,44 @@ PRO_CREDITS_TITLE = "Prepaid Permit Packet Credits for Electricians & Contractor
 _register_content(PRO_CREDITS_PATH, PRO_CREDITS_TITLE)
 
 
+PRO_CREDITS_STEPS = [
+    ("Buy a pack once", "Check out with your shop or office email via Square. Your credit balance is ready in minutes and valid for 12 months."),
+    ("Preview any job free", "Enter the job address and inspect every watermarked sheet first. At the package step, choose Electrician or Contractor, then Use a prepaid credit."),
+    ("One-click email unlock", "Enter the email the pack was bought with. We send a confirmation link; opening it spends one credit and unlocks the full PDF, site photos, and AutoCAD files."),
+]
+
+PRO_CREDITS_FAQS = [
+    ("Can my whole shop or office manager share one credit pack?",
+     "Yes. Credits are tied to the purchase email address. Anyone on your team who enters that email at checkout triggers a confirmation link to that inbox, so an office manager or master electrician controls every credit spent."),
+    ("Do unused credits expire?",
+     "Credits stay valid for 12 months from the date of purchase. You can use them across any residential job type—EV chargers, panel upgrades, subpanels, generators, hot tubs, or solar and battery—in any U.S. city."),
+    ("Can I preview a packet before spending a credit?",
+     "Yes. Every job starts with a free watermarked preview of all sheets and NEC 220 load calculations. No credit is deducted until you explicitly unlock and download the clean packet."),
+    ("What does one credit cover—and what is not included?",
+     "One credit unlocks one complete Instant Permit Packet (site plan, single-line diagram, NEC 220 load calculation, panel schedule, UL cut sheets, labeled site photos, and editable AutoCAD .dwg and .dxf files). Credits do not pay for the 24-Hour City-Checked Packet or the standalone Panel Capacity Report. See <a href=\"/pricing/\">pricing</a> for single-packet options."),
+    ("What if a city plan reviewer flags an error in my packet?",
+     content.GUARANTEE),
+]
+
+
 @router.api_route(PRO_CREDITS_PATH, methods=["GET", "HEAD"], include_in_schema=False)
 def pro_credits() -> Response:
     meta = seo.page_meta(
         PRO_CREDITS_TITLE,
         "Prepaid packs of Instant Permit Packet credits for electricians and contractors. Good for 12 months, any job type, any city.",
         PRO_CREDITS_PATH, robots=seo.robots_for(PRO_CREDITS_PATH))
-    return render("pro_credits.html", meta=meta, crumbs=[("Home", "/"), ("Prepaid Credits", PRO_CREDITS_PATH)],
-                  final_cta=True, packs=list(price_book.PACKS))
+    qas = [(_plain(q), _plain(str(fill(a)))) for q, a in PRO_CREDITS_FAQS]
+    return render(
+        "pro_credits.html",
+        meta=meta,
+        jsonld=[seo.pack_catalog(PRO_CREDITS_PATH), seo.faq(qas)],
+        crumbs=[("Home", "/"), ("Prepaid Credits", PRO_CREDITS_PATH)],
+        final_cta=True,
+        packs=list(price_book.PACKS),
+        guarantee=content.GUARANTEE,
+        how_steps=PRO_CREDITS_STEPS,
+        faqs=PRO_CREDITS_FAQS,
+    )
 
 
 FAQ_PATH = "/faq/"
