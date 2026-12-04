@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% from "partials/ui.html" import cta, byline %}
+{% from "partials/ui.html" import cta, byline, steps, faq_details %}
 {% block main %}
 <main class="page-main content">
 <header class="sub-hero">
-  <p class="eyebrow-pill">For electricians &amp; contractors</p>
+  <p class="eyebrow-pill">For electricians &amp; contractors <i>•</i> 12-Month Credits</p>
   <h1>Prepaid Permit Packet Credits for Electricians &amp; Contractors</h1>
   {{ byline() }}
   <p class="answer">Buy a pack of Instant Permit Packet credits once and use one per job. Credits are good for 12 months. One credit = one Instant Permit Packet, any job type, any city. Every credit includes site photos and AutoCAD files (.dwg + .dxf).</p>
@@ -17,12 +17,14 @@
 
 <p class="note" id="purchased" role="status" hidden>Thanks for your payment. Your credits arrive by email as soon as the payment is confirmed.</p>
 
-{%- set starter = pricing.STARTER_PACK %}{% set starter_price = pricing.pack_price(starter) %}
+{%- set starter = pricing.STARTER_PACK %}
+{%- set starter_price = pricing.pack_price(starter) %}
+{%- set starter_saved, starter_pct = pricing.pack_savings_vs_single(starter) %}
 <article class="card price starter-card" id="starter">
   <div class="starter-copy">
     <h2>First-Time Contractor Starter Pack — {{ pricing.pack_credits(starter) }} Credits for ${{ starter_price }}</h2>
     {% if starter_price < pricing.pack_regular_price(starter) %}<p class="starter-was">Regularly <s>${{ pricing.pack_regular_price(starter) }}</s></p>{% endif %}
-    <p class="price-desc">{% if starter_price == pricing.regular_price("instant_packet") %}Pay the regular single-packet rate, get {{ pricing.pack_credits(starter) - 1 }} bonus packets included{% else %}${{ '%.2f'|format(pricing.per_credit(starter)) }} per packet{% endif %} · Limit 1 per shop</p>
+    <p class="price-desc">${{ '%.2f'|format(pricing.per_credit(starter)) }} per packet{% if starter_saved > 0 %} · Save ${{ starter_saved }} ({{ starter_pct }}%) vs. {{ pricing.pack_credits(starter) }} single packets{% endif %} · Limit 1 per shop</p>
   </div>
   <form class="pack-form starter-form" data-pack="{{ starter }}" data-price="{{ starter_price }}" novalidate>
     <label class="field">Email address<input type="email" name="email" required maxlength="200" autocomplete="email" placeholder="you@example.com"></label>
@@ -33,14 +35,16 @@
 
 <div class="price-grid" id="packs">
 {%- for key in packs %}
-  {%- set base = pricing.PACKS[key] %}{% set total = pricing.pack_credits(key) %}
+  {%- set base = pricing.PACKS[key] %}
+  {%- set total = pricing.pack_credits(key) %}
+  {%- set saved, pct = pricing.pack_savings_vs_single(key) %}
   <article class="card price{% if key == 'pack_10' %} popular{% endif %}">
     {% if key == 'pack_10' %}<i class="badge">Most popular</i>{% endif %}
     <div class="price-head">
       <h3>{{ base }} credits{% if total > base %} <i class="badge launch">+{{ total - base }} bonus</i>{% endif %}</h3>
       <p class="amount"><b class="price-now">${{ pricing.pack_price(key) }}</b>{% if pricing.pack_price(key) < pricing.pack_regular_price(key) %}<s class="price-was"><span class="vh">regularly </span>${{ pricing.pack_regular_price(key) }}</s>{% endif %}</p>
     </div>
-    <p class="price-desc">${{ '%.2f'|format(pricing.per_credit(key)) }} per packet{% if total > base %} ({{ total }} credits in total){% endif %}</p>
+    <p class="price-desc">${{ '%.2f'|format(pricing.per_credit(key)) }} per packet{% if saved > 0 %} · Save {{ pct }}%{% endif %}{% if total > base %} ({{ total }} credits in total){% endif %}</p>
     <form class="pack-form" data-pack="{{ key }}" data-price="{{ pricing.pack_price(key) }}" novalidate>
       <label class="field">Email address<input type="email" name="email" required maxlength="200" autocomplete="email" placeholder="you@example.com"></label>
       <button type="submit" class="{{ 'btn-primary' if key == 'pack_10' else 'btn-secondary' }} full">Buy {{ total }} credits</button>
@@ -49,15 +53,43 @@
   </article>
 {%- endfor %}
 </div>
+
+<p class="guarantee-note"><b>Re-draft guarantee:</b> {{ guarantee }}</p>
 <p class="center-line">Credits are good for 12 months. One credit = one Instant Permit Packet, any job type, any city. Secure checkout by Square. Permit Packets never sees or stores your card details.</p>
 
-<h2>How credits work</h2>
-<ol class="steps-list">
-  <li>Buy a pack with the email you'll use for your jobs. We email you when it's ready.</li>
-  <li>Preview your packet free as usual. At the package step, choose "I'm an electrician" or "I'm a contractor", then "Use a prepaid credit".</li>
-  <li>Enter the email the credits were bought with. We email a confirmation link; opening it spends one credit and unlocks your packet.</li>
-</ol>
-<p>Credits do not pay for the 24-Hour City-Checked Packet or the Panel Capacity Report. See <a href="/pricing/">pricing</a> for the single-packet prices.</p>
+<aside class="preview-banner">
+  <div>
+    <b>Inspect a Real Packet Before You Spend a Credit</b>
+    <p>Every job starts with a free watermarked preview. Check the site plan, single-line diagram, and NEC 220 load calc before unlocking.</p>
+  </div>
+  <a class="btn-secondary" href="/sample-packet/">See a Sample Packet</a>
+</aside>
+
+<h2>How prepaid credits work</h2>
+{{ steps(how_steps) }}
+
+<h2>Why shops switch to prepaid credits</h2>
+<div class="table-wrap"><table class="compare">
+<thead>
+  <tr>
+    <th scope="col">What you get</th>
+    <th scope="col">Prepaid Credit (${{ '%.0f'|format(pricing.per_credit('pack_25')) }}–${{ '%.0f'|format(pricing.per_credit('pack_5')) }})</th>
+    <th scope="col">Single Instant Packet ({price:instant_packet})</th>
+    <th scope="col">CAD Drafter / Permit Service ($300–$500+)</th>
+  </tr>
+</thead>
+<tbody>
+  <tr><th scope="row">Turnaround time</th><td>Minutes</td><td>Minutes</td><td>3–7 business days</td></tr>
+  <tr><th scope="row">Site plan, single-line &amp; NEC 220 load calc</th><td>Included</td><td>Included</td><td>Included</td></tr>
+  <tr><th scope="row">Labeled site photo sheets</th><td>Included</td><td>Included</td><td>Extra fee or DIY</td></tr>
+  <tr><th scope="row">Editable AutoCAD (.dwg + .dxf) files</th><td>Included</td><td>Included</td><td>Often extra or unavailable</td></tr>
+  <tr><th scope="row">Company name, license # &amp; logo on title block</th><td>Included</td><td>Included</td><td>Included</td></tr>
+  <tr><th scope="row">48-hour free re-draft if we made an error</th><td>Included</td><td>Included</td><td>Varies by drafter</td></tr>
+</tbody>
+</table></div>
+
+<h2>Prepaid credit questions</h2>
+{{ faq_details(faqs) }}
 </main>
 {% endblock %}
 {% block scripts %}
