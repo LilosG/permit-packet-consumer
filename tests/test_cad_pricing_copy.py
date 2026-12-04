@@ -23,10 +23,19 @@ def test_home_pricing_and_checkout_show_photos_and_autocad_inclusions():
         assert "AutoCAD files (.dwg + .dxf)" in text, path
 
 
+def _row_cells(html: str, row_header: str) -> list[str]:
+    import re
+    pattern = rf'<tr><th scope="row">{re.escape(row_header)}</th>(.*?)</tr>'
+    match = re.search(pattern, html, re.S)
+    assert match, f"Row {row_header!r} not found"
+    return [re.sub(r"<[^>]+>", "", td).strip() for td in re.findall(r"<td[^>]*>(.*?)</td>", match.group(1), re.S)]
+
+
 def test_pricing_comparison_table_maps_photos_and_cad_to_the_right_tiers():
     table = _page("/pricing/")
-    assert '<tr><th scope="row">Site photos included</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>' in table
-    assert '<tr><th scope="row">AutoCAD files (.dwg + .dxf)</th><td>No</td><td>Yes</td><td>Yes</td></tr>' in table
+    assert 'class="cmp-yes"' in table and 'class="col-featured"' in table
+    assert _row_cells(table, "Site photos included") == ["Yes", "Yes", "Yes"]
+    assert _row_cells(table, "AutoCAD files (.dwg + .dxf)") == ["No", "Yes", "Yes"]
 
 
 def test_homepage_dual_audience_switch_and_cad_photo_value_props():

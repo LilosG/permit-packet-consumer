@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/ui.html" import cta, byline, steps, faq_details %}
+{% from "partials/ui.html" import cta, byline, steps, cmp_cell, faq_details %}
 {% block main %}
 <main class="page-main content">
 <header class="sub-hero">
@@ -22,6 +22,7 @@
 {%- set starter_saved, starter_pct = pricing.pack_savings_vs_single(starter) %}
 <article class="card price starter-card" id="starter">
   <div class="starter-copy">
+    <span class="pro-pill">First-Time Pro Offer · Limit 1 per shop</span>
     <h2>First-Time Contractor Starter Pack — {{ pricing.pack_credits(starter) }} Credits for ${{ starter_price }}</h2>
     {% if starter_price < pricing.pack_regular_price(starter) %}<p class="starter-was">Regularly <s>${{ pricing.pack_regular_price(starter) }}</s></p>{% endif %}
     <p class="price-desc">${{ '%.2f'|format(pricing.per_credit(starter)) }} per packet{% if starter_saved > 0 %} · Save ${{ starter_saved }} ({{ starter_pct }}%) vs. {{ pricing.pack_credits(starter) }} single packets{% endif %} · Limit 1 per shop</p>
@@ -69,22 +70,22 @@
 {{ steps(how_steps) }}
 
 <h2>Why shops switch to prepaid credits</h2>
-<div class="table-wrap"><table class="compare">
+<div class="table-wrap compare-wrap"><table class="compare">
 <thead>
   <tr>
     <th scope="col">What you get</th>
-    <th scope="col">Prepaid Credit (${{ '%.0f'|format(pricing.per_credit('pack_25')) }}–${{ '%.0f'|format(pricing.per_credit('pack_5')) }})</th>
+    <th scope="col" class="col-featured">Prepaid Credit (${{ '%.0f'|format(pricing.per_credit('pack_25')) }}–${{ '%.0f'|format(pricing.per_credit('pack_5')) }})</th>
     <th scope="col">Single Instant Packet ({price:instant_packet})</th>
     <th scope="col">CAD Drafter / Permit Service ($300–$500+)</th>
   </tr>
 </thead>
 <tbody>
-  <tr><th scope="row">Turnaround time</th><td>Minutes</td><td>Minutes</td><td>3–7 business days</td></tr>
-  <tr><th scope="row">Site plan, single-line &amp; NEC 220 load calc</th><td>Included</td><td>Included</td><td>Included</td></tr>
-  <tr><th scope="row">Labeled site photo sheets</th><td>Included</td><td>Included</td><td>Extra fee or DIY</td></tr>
-  <tr><th scope="row">Editable AutoCAD (.dwg + .dxf) files</th><td>Included</td><td>Included</td><td>Often extra or unavailable</td></tr>
-  <tr><th scope="row">Company name, license # &amp; logo on title block</th><td>Included</td><td>Included</td><td>Included</td></tr>
-  <tr><th scope="row">48-hour free re-draft if we made an error</th><td>Included</td><td>Included</td><td>Varies by drafter</td></tr>
+  <tr><th scope="row">Turnaround time</th><td class="col-featured"><b>Minutes</b></td><td>Minutes</td><td>3–7 business days</td></tr>
+  <tr><th scope="row">Site plan, single-line &amp; NEC 220 load calc</th><td class="col-featured">{{ cmp_cell("Included") }}</td><td>{{ cmp_cell("Included") }}</td><td>{{ cmp_cell("Included") }}</td></tr>
+  <tr><th scope="row">Labeled site photo sheets</th><td class="col-featured">{{ cmp_cell("Included") }}</td><td>{{ cmp_cell("Included") }}</td><td>Extra fee or DIY</td></tr>
+  <tr><th scope="row">Editable AutoCAD (.dwg + .dxf) files</th><td class="col-featured">{{ cmp_cell("Included") }}</td><td>{{ cmp_cell("Included") }}</td><td>Often extra or unavailable</td></tr>
+  <tr><th scope="row">Company name, license # &amp; logo on title block</th><td class="col-featured">{{ cmp_cell("Included") }}</td><td>{{ cmp_cell("Included") }}</td><td>{{ cmp_cell("Included") }}</td></tr>
+  <tr><th scope="row">48-hour free re-draft if we made an error</th><td class="col-featured">{{ cmp_cell("Included") }}</td><td>{{ cmp_cell("Included") }}</td><td>Varies by drafter</td></tr>
 </tbody>
 </table></div>
 

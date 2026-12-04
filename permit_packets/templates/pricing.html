@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/ui.html" import cta, byline, cta_band, tier_cards, faq_details %}
+{% from "partials/ui.html" import cta, byline, cta_band, tier_cards, cmp_cell, faq_details, packet_strip %}
 {% block main %}
 <main class="page-main content">
 <header class="sub-hero">
@@ -9,6 +9,7 @@
   <p class="answer">Permit Packets costs {price:load_calc} for a Panel Capacity Report, {price:instant_packet} for the complete permit packet, or {price:city_checked_24h} for the complete packet checked against your city's published requirements within 24 hours. The preview is always free and watermarked, and you pay only to download.</p>
   <p class="positioning">{{ positioning }}</p>
   <p class="cta-row">{{ cta("/start/") }}<a class="btn-secondary" href="/sample-packet/">See a sample packet</a></p>
+  {{ packet_strip() }}
 </header>
 
 <h2>How much does a permit packet cost?</h2>
@@ -25,27 +26,39 @@
 </aside>
 
 <h2>What does each package unlock?</h2>
-<div class="table-wrap"><table class="compare">
-<thead><tr><th scope="col">What you get</th><th scope="col">{price:load_calc} Panel Capacity Report</th><th scope="col">{price:instant_packet} Instant Permit Packet</th><th scope="col">{price:city_checked_24h} 24-Hour City-Checked</th></tr></thead>
+<div class="table-wrap compare-wrap"><table class="compare">
+<thead><tr><th scope="col">What you get</th><th scope="col">{price:load_calc} Panel Capacity Report</th><th scope="col" class="col-featured">{price:instant_packet} Instant Permit Packet</th><th scope="col">{price:city_checked_24h} 24-Hour City-Checked</th></tr></thead>
 <tbody>
-<tr><th scope="row">Free watermarked preview</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><th scope="row">NEC 220 load calculation sheet</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><th scope="row">Panel schedule and capacity audit sheet</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><th scope="row">Full packet: site plan, diagram, schedules, cut sheets</th><td>No</td><td>Yes</td><td>Yes</td></tr>
-<tr><th scope="row">Clean PDF and individual files</th><td>The two sheets</td><td>Yes</td><td>Yes</td></tr>
-<tr><th scope="row">Site photos included</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><th scope="row">AutoCAD files (.dwg + .dxf)</th><td>No</td><td>Yes</td><td>Yes</td></tr>
-<tr><th scope="row">Checked against your city's published requirements</th><td>No</td><td>No</td><td>Yes</td></tr>
-<tr><th scope="row">When you can download</th><td>After payment</td><td>As soon as payment clears</td><td>After the city-requirements review, released within 24 hours</td></tr>
+<tr><th scope="row">Free watermarked preview</th><td>{{ cmp_cell("Yes") }}</td><td class="col-featured">{{ cmp_cell("Yes") }}</td><td>{{ cmp_cell("Yes") }}</td></tr>
+<tr><th scope="row">NEC 220 load calculation sheet</th><td>{{ cmp_cell("Yes") }}</td><td class="col-featured">{{ cmp_cell("Yes") }}</td><td>{{ cmp_cell("Yes") }}</td></tr>
+<tr><th scope="row">Panel schedule and capacity audit sheet</th><td>{{ cmp_cell("Yes") }}</td><td class="col-featured">{{ cmp_cell("Yes") }}</td><td>{{ cmp_cell("Yes") }}</td></tr>
+<tr><th scope="row">Full packet: site plan, diagram, schedules, cut sheets</th><td>{{ cmp_cell("No") }}</td><td class="col-featured">{{ cmp_cell("Yes") }}</td><td>{{ cmp_cell("Yes") }}</td></tr>
+<tr><th scope="row">Clean PDF and individual files</th><td>{{ cmp_cell("The two sheets") }}</td><td class="col-featured">{{ cmp_cell("Yes") }}</td><td>{{ cmp_cell("Yes") }}</td></tr>
+<tr><th scope="row">Site photos included</th><td>{{ cmp_cell("Yes") }}</td><td class="col-featured">{{ cmp_cell("Yes") }}</td><td>{{ cmp_cell("Yes") }}</td></tr>
+<tr><th scope="row">AutoCAD files (.dwg + .dxf)</th><td>{{ cmp_cell("No") }}</td><td class="col-featured">{{ cmp_cell("Yes") }}</td><td>{{ cmp_cell("Yes") }}</td></tr>
+<tr><th scope="row">Checked against your city's published requirements</th><td>{{ cmp_cell("No") }}</td><td class="col-featured">{{ cmp_cell("No") }}</td><td>{{ cmp_cell("Yes") }}</td></tr>
+<tr><th scope="row">When you can download</th><td>{{ cmp_cell("After payment") }}</td><td class="col-featured">{{ cmp_cell("As soon as payment clears") }}</td><td>{{ cmp_cell("After the city-requirements review, released within 24 hours") }}</td></tr>
 </tbody></table></div>
-<section class="section-card pro-row"><h2>For professionals</h2>
-  <p>Electrician or contractor? <a href="/pro-credits/">Prepaid credit packs</a> bring the per-packet price down. One credit = one Instant Permit Packet, good for 12 months. Every credit includes site photos and AutoCAD files (.dwg + .dxf).</p></section>
+
+<div class="section-stack">
+  <section class="section-card pro-row pro-pricing-callout">
+    <div class="pro-pricing-copy">
+      <span class="pro-pill">Bulk Pro Pricing</span>
+      <h2>For professionals</h2>
+      <p>Electrician or contractor? <a href="/pro-credits/">Prepaid credit packs</a> bring the per-packet price down to <b>${{ "%.0f"|format(pricing.per_credit("pack_25")) }}–${{ "%.0f"|format(pricing.per_credit("pack_5")) }}/packet</b> (or try the {{ pricing.pack_credits(pricing.STARTER_PACK) }}-credit Starter Pack for <b>${{ pricing.pack_price(pricing.STARTER_PACK) }}</b>). One credit = one Instant Permit Packet, good for 12 months. Every credit includes site photos and AutoCAD files (.dwg + .dxf).</p>
+    </div>
+    <a class="btn-primary" href="/pro-credits/">View Pro Credit Packs <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </section>
+</div>
+
 {{ cta_band("/start/", "Not sure which one? Preview first. It costs nothing.") }}
 
-<section class="section-card" style="margin-top:28px">
-  <h2>What is the refund policy?</h2>
-  <p>You get a full refund if you ask before downloading your clean packet. Once it has been downloaded, the sale is final because it is a digital file. A 24-Hour City-Checked order can be refunded in full any time before it is released. Email <a href="mailto:hello@myelectricalpermit.com">hello@myelectricalpermit.com</a> with your order link. The full text is on the <a href="/refund/">Refund Policy</a> page.</p>
-</section>
+<div class="section-stack">
+  <section class="section-card">
+    <h2>What is the refund policy?</h2>
+    <p>You get a full refund if you ask before downloading your clean packet. Once it has been downloaded, the sale is final because it is a digital file. A 24-Hour City-Checked order can be refunded in full any time before it is released. Email <a href="mailto:hello@myelectricalpermit.com">hello@myelectricalpermit.com</a> with your order link. The full text is on the <a href="/refund/">Refund Policy</a> page.</p>
+  </section>
+</div>
 
 <h2>Pricing questions</h2>
 {{ faq_details(faqs) }}
