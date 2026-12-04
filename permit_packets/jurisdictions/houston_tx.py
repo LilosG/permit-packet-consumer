@@ -14,7 +14,7 @@ SOURCE_LABEL = "From Houston Permitting Center electrical code guidelines"
 HOUSTON = Jurisdiction(
     key="houston-tx", name="Houston", state="TX", known=True,
     code_name="NEC",
-    permit_rules_verified="2026-11-25",
+    permit_rules_verified="2026-12-03",
     who_may_pull="Electrical permits are issued only to registered master electricians; a homeowner cannot pull one.",
     owner_may_file=False,
     portal_url="https://www.houstonpermittingcenter.org/",

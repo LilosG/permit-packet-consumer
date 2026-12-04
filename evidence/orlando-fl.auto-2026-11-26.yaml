@@ -1,0 +1,10 @@
+jurisdiction_key: orlando-fl
+city: Orlando
+state: FL
+checked_on: '2026-11-26'
+jobs:
+  service_upgrade:
+    permit_required:
+      value: 'yes'
+      quote: ELE ELE ELE Sewer Disconnect Fee Electrical Board of Appeal Application Change of Service
+      url: https://www.orlando.gov/files/sharedassets/public/v/1/departments/edv/permitting-services-division/permitting-development-fees-residential-2026.pdf

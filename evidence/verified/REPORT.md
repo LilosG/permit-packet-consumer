@@ -1,22 +1,30 @@
-# Evidence import, 2026-11-25
+# Evidence import, 2026-12-03
 
 | City | Quotes verified/total | Fields set unknown | URL rewrites | Blocked hosts | permit_rules_verified |
 |---|---|---|---|---|---|
 | atlanta-ga | 23/23 | 6 | 0 | none | True |
 | austin-tx | 27/28 | 6 | 0 | none | True |
+| bellevue-wa | 4/4 | 0 | 0 | none | False |
+| boston-ma | 3/3 | 0 | 0 | none | False |
+| buffalo-ny | 2/2 | 0 | 0 | none | False |
+| cambridge-ma | 1/1 | 0 | 0 | none | False |
 | dallas-tx | 25/28 | 5 | 0 | none | True |
 | denver-co | 19/20 | 7 | 0 | none | False |
 | el-cajon-ca | 14/15 | 6 | 0 | none | False |
+| fort-worth-tx | 1/1 | 0 | 0 | none | False |
 | fresno-ca | 27/27 | 7 | 0 | none | False |
 | henderson-nv | 16/18 | 0 | 0 | none | True |
 | houston-tx | 18/23 | 12 | 1 | none | True |
 | irvine-ca | 37/38 | 6 | 0 | none | False |
 | las-vegas-nv | 4/4 | 0 | 0 | none | False |
 | los-angeles-ca | 22/22 | 4 | 1 | none | True |
+| mesa-az | 1/1 | 0 | 0 | none | False |
 | miami-fl | 35/35 | 5 | 0 | none | False |
 | monte-sereno-ca | 3/3 | 0 | 0 | none | False |
 | oakland-ca | 49/54 | 6 | 0 | none | True |
+| orlando-fl | 1/1 | 0 | 0 | none | False |
 | phoenix-az | 36/39 | 1 | 0 | none | False |
+| plano-tx | 4/4 | 0 | 0 | none | False |
 | portland-or | 33/34 | 0 | 0 | none | True |
 | sacramento-ca | 40/40 | 3 | 0 | none | False |
 | san-antonio-tx | 25/25 | 4 | 0 | none | True |
@@ -24,6 +32,7 @@
 | san-francisco-ca | 37/37 | 5 | 0 | none | True |
 | san-jose-ca | 60/60 | 2 | 0 | none | False |
 | seattle-wa | 32/33 | 0 | 0 | none | True |
+| tampa-fl | 3/3 | 0 | 0 | none | False |
 
 ## atlanta-ga
 
@@ -40,7 +49,7 @@ Replaced module values:
 - `checklists[generator]` (5 base items + 3 verified city items)
 - `checklists[solar_storage]` (5 base items + 5 verified city items)
 - `who_may_pull`: 'Georgia licensed electrical contractors.' -> "The homeowner is the legal owner of a single-family home they will live in for at least 12 months after the work, signs the City of Atlanta Homeowner's Affidavit, and personally does the work."
-- `permit_rules_verified`: '2026-11-21' -> '2026-11-25'
+- `permit_rules_verified`: '2026-11-21' -> '2026-12-03'
 
 ## austin-tx
 
@@ -56,6 +65,48 @@ Replaced module values:
 - `checklists[appliance_circuit]` (6 base items + 0 verified city items)
 - `checklists[generator]` (8 base items + 0 verified city items)
 - `checklists[solar_storage]` (9 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+- `last_verified`: '2026-11-25' -> '2026-12-03'
+
+## bellevue-wa
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- `owner_may_file`: True -> None
+
+## boston-ma
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- none
+
+## buffalo-ny
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- `who_may_pull`: 'Licensed electrical contractors.' -> 'Owner-occupant of a one- or two-family dwelling; must prove personal qualification to the Chief Electrical Inspector.'
+
+## cambridge-ma
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- none
 
 ## dallas-tx
 
@@ -71,6 +122,8 @@ Replaced module values:
 - `checklists[appliance_circuit]` (6 base items + 0 verified city items)
 - `checklists[generator]` (9 base items + 0 verified city items)
 - `checklists[solar_storage]` (9 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+- `last_verified`: '2026-11-25' -> '2026-12-03'
 
 ## denver-co
 
@@ -85,7 +138,7 @@ Replaced module values:
 - `checklists[subpanel]` (7 base items + 0 verified city items)
 - `checklists[appliance_circuit]` (7 base items + 0 verified city items)
 - `checklists[generator]` (6 base items + 0 verified city items)
-- `checklists[solar_storage]` (9 base items + 0 verified city items)
+- `checklists[solar_storage]` (8 base items + 0 verified city items)
 
 ## el-cajon-ca
 
@@ -101,6 +154,16 @@ Replaced module values:
 - `checklists[appliance_circuit]` (7 base items + 0 verified city items)
 - `checklists[generator]` (7 base items + 0 verified city items)
 - `checklists[solar_storage]` (8 base items + 0 verified city items)
+
+## fort-worth-tx
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- none
 
 ## fresno-ca
 
@@ -133,7 +196,7 @@ Replaced module values:
 - `checklists[generator]` (5 base items + 2 verified city items)
 - `checklists[solar_storage]` (5 base items + 1 verified city items)
 - `who_may_pull`: 'NV licensed electrical contractors or homeowner-occupants.' -> "Primary Nevada residence for owner's own occupancy and not intended for sale or lease; requires Nevada State Contractors Board Owner Builder Affidavit of Exemption per NRS 624.031 and Owner/Builder Sub-Contractor Voucher specifying Electrical work."
-- `permit_rules_verified`: '2026-11-21' -> '2026-11-25'
+- `permit_rules_verified`: '2026-11-21' -> '2026-12-03'
 
 ## houston-tx
 
@@ -153,6 +216,7 @@ Replaced module values:
 - `checklists[subpanel]` (6 base items + 0 verified city items)
 - `checklists[appliance_circuit]` (6 base items + 0 verified city items)
 - `checklists[generator]` (6 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
 
 ## irvine-ca
 
@@ -191,6 +255,17 @@ Replaced module values:
 - `checklists[service_upgrade]` (8 base items + 0 verified city items)
 - `checklists[generator]` (6 base items + 0 verified city items)
 - `checklists[solar_storage]` (7 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+
+## mesa-az
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- none
 
 ## miami-fl
 
@@ -205,7 +280,7 @@ Replaced module values:
 - `checklists[subpanel]` (5 base items + 2 verified city items)
 - `checklists[appliance_circuit]` (5 base items + 2 verified city items)
 - `checklists[generator]` (5 base items + 2 verified city items)
-- `checklists[solar_storage]` (5 base items + 9 verified city items)
+- `checklists[solar_storage]` (5 base items + 8 verified city items)
 - `who_may_pull`: 'Florida state-licensed electrical contractors (EC/ER) or qualifying owner-builders.' -> 'Strictly limited to owner-occupied one-family and two-family residential work only; requires in-person interview and test at Miami Riverside Center (444 SW 2nd Ave, 1st Floor), proof of residency (ID with property address and utility bill), and a signed and notarized Owner-Builder disclosure statement.'
 
 ## monte-sereno-ca
@@ -230,8 +305,20 @@ Replaced module values:
 - `checklists[service_upgrade]` (11 base items + 0 verified city items)
 - `checklists[subpanel]` (7 base items + 0 verified city items)
 - `checklists[appliance_circuit]` (8 base items + 0 verified city items)
-- `checklists[generator]` (10 base items + 0 verified city items)
-- `checklists[solar_storage]` (11 base items + 0 verified city items)
+- `checklists[generator]` (9 base items + 0 verified city items)
+- `checklists[solar_storage]` (10 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+- `last_verified`: '2026-11-25' -> '2026-12-03'
+
+## orlando-fl
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- none
 
 ## phoenix-az
 
@@ -248,6 +335,16 @@ Replaced module values:
 - `checklists[generator]` (8 base items + 0 verified city items)
 - `checklists[solar_storage]` (9 base items + 0 verified city items)
 
+## plano-tx
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- `who_may_pull`: 'Texas licensed electrical contractors or homestead owners.' -> 'Private residence; contractor working under the homeowner’s permit must meet state requirements for license registration.'
+
 ## portland-or
 
 Fields set unknown: none
@@ -262,6 +359,8 @@ Replaced module values:
 - `checklists[appliance_circuit]` (7 base items + 0 verified city items)
 - `checklists[generator]` (7 base items + 0 verified city items)
 - `checklists[solar_storage]` (9 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+- `last_verified`: '2026-11-25' -> '2026-12-03'
 
 ## sacramento-ca
 
@@ -291,6 +390,8 @@ Replaced module values:
 - `checklists[appliance_circuit]` (8 base items + 0 verified city items)
 - `checklists[generator]` (8 base items + 0 verified city items)
 - `checklists[solar_storage]` (9 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+- `last_verified`: '2026-11-25' -> '2026-12-03'
 
 ## san-diego-ca
 
@@ -303,12 +404,14 @@ Overrides:
 - service_upgrade and subpanel sheet_size forced to not_stated
 
 Replaced module values:
-- `checklists[ev_charger]` (13 base items + 0 verified city items)
-- `checklists[service_upgrade]` (13 base items + 0 verified city items)
-- `checklists[subpanel]` (11 base items + 0 verified city items)
-- `checklists[appliance_circuit]` (10 base items + 0 verified city items)
+- `checklists[ev_charger]` (9 base items + 0 verified city items)
+- `checklists[service_upgrade]` (12 base items + 0 verified city items)
+- `checklists[subpanel]` (10 base items + 0 verified city items)
+- `checklists[appliance_circuit]` (9 base items + 0 verified city items)
 - `checklists[generator]` (10 base items + 0 verified city items)
 - `checklists[solar_storage]` (11 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+- `last_verified`: '2026-11-25' -> '2026-12-03'
 
 ## san-francisco-ca
 
@@ -318,12 +421,14 @@ URL rewrites:
 - none
 
 Replaced module values:
-- `checklists[ev_charger]` (13 base items + 0 verified city items)
+- `checklists[ev_charger]` (12 base items + 0 verified city items)
 - `checklists[service_upgrade]` (11 base items + 0 verified city items)
 - `checklists[subpanel]` (9 base items + 0 verified city items)
 - `checklists[appliance_circuit]` (8 base items + 0 verified city items)
 - `checklists[generator]` (9 base items + 0 verified city items)
 - `checklists[solar_storage]` (9 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+- `last_verified`: '2026-11-25' -> '2026-12-03'
 
 ## san-jose-ca
 
@@ -340,8 +445,8 @@ Replaced module values:
 - `checklists[service_upgrade]` (10 base items + 0 verified city items)
 - `checklists[subpanel]` (8 base items + 0 verified city items)
 - `checklists[appliance_circuit]` (9 base items + 0 verified city items)
-- `checklists[generator]` (14 base items + 0 verified city items)
-- `checklists[solar_storage]` (12 base items + 0 verified city items)
+- `checklists[generator]` (13 base items + 0 verified city items)
+- `checklists[solar_storage]` (11 base items + 0 verified city items)
 
 ## seattle-wa
 
@@ -360,3 +465,15 @@ Replaced module values:
 - `checklists[appliance_circuit]` (6 base items + 0 verified city items)
 - `checklists[generator]` (9 base items + 0 verified city items)
 - `checklists[solar_storage]` (6 base items + 0 verified city items)
+- `permit_rules_verified`: '2026-11-25' -> '2026-12-03'
+- `last_verified`: '2026-11-25' -> '2026-12-03'
+
+## tampa-fl
+
+Fields set unknown: none
+
+URL rewrites:
+- none
+
+Replaced module values:
+- `who_may_pull`: 'Florida licensed electrical contractors or qualifying owner-builders of single-family homes.' -> 'Owner must occupy the property; not intended for sale; may act as own electrical contractor.'

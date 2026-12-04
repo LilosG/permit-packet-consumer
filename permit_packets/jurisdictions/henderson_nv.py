@@ -8,8 +8,8 @@ HENDERSON = replace(
     HENDERSON,
     owner_may_file=True,
     who_may_pull="Primary Nevada residence for owner's own occupancy and not intended for sale or lease; requires Nevada State Contractors Board Owner Builder Affidavit of Exemption per NRS 624.031 and Owner/Builder Sub-Contractor Voucher specifying Electrical work.",
-    permit_rules_verified="2026-11-25",
-    last_verified="2026-11-25",
+    permit_rules_verified="2026-12-03",
+    last_verified="2026-12-03",
     checklists={
         **HENDERSON.checklists,
         "ev_charger": replace(

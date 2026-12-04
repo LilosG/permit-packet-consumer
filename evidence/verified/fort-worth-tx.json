@@ -1,0 +1,19 @@
+{
+  "jurisdiction_key": "fort-worth-tx",
+  "city": "Fort Worth",
+  "state": "TX",
+  "checked_on": "2026-11-26",
+  "code_edition": {
+    "value": "2026 NEC",
+    "effective_date": "2026-09-01",
+    "quote": "(a) The electrical code of the City of Fort Worth is hereby revised and amended to conform, with certain exceptions as specified below, to the 2026 edition of the National Electrical Code of the National Fire Protection Association (NFPA), and the same as amended is hereby adopted as the city's electrical code.",
+    "url": "https://codelibrary.amlegal.com/codes/ftworth/latest/ftworth_tx/0-0-0-11862",
+    "ok": true
+  },
+  "utility": {
+    "name": null,
+    "requirements": []
+  },
+  "open_questions": [],
+  "jobs": {}
+}

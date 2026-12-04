@@ -14,9 +14,9 @@ SOURCE_LABEL = "From San Antonio DSD electrical permitting guidelines"
 SAN_ANTONIO = Jurisdiction(
     key="san-antonio-tx", name="San Antonio", state="TX", known=True,
     no_plan_jobs={'ev_charger': 'https://docsonline.sanantonio.gov/FileUploads/dsd/DSD_Electrical_Application.pdf', 'service_upgrade': 'https://docsonline.sanantonio.gov/FileUploads/dsd/DSD_Electrical_Application.pdf', 'subpanel': 'https://docsonline.sanantonio.gov/FileUploads/dsd/DSD_Electrical_Application.pdf', 'appliance_circuit': 'https://docsonline.sanantonio.gov/FileUploads/dsd/DSD_Electrical_Application.pdf', 'generator': 'https://docsonline.sanantonio.gov/FileUploads/dsd/DSD_Electrical_Application.pdf'},
-    last_verified="2026-11-25",
+    last_verified="2026-12-03",
     code_name="NEC",
-    permit_rules_verified="2026-11-25",
+    permit_rules_verified="2026-12-03",
     who_may_pull="Homeowners may only pull a plumbing permit for an existing homestead residence where they personally perform the work; electrical permits require a City- or State-licensed trade contractor registered with the City.",
     owner_may_file=False,
     portal_url="https://www.sanantonio.gov/DSD",

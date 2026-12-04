@@ -471,14 +471,6 @@
           "ok": true
         },
         {
-          "item": "Site plan showing generator, transfer switch, main service, sub-panels, and clearances",
-          "section": "site_plan",
-          "quote": "Site plan - Show: * Generator location and, if used, transfer switch. * Main electrical service and sub-panels. * Minimum working clearances at electrical equipment and gas meter.",
-          "url": "https://www.sanjoseca.gov/?NavID=8957",
-          "page": null,
-          "ok": true
-        },
-        {
           "item": "Electrical details showing service rating, transfer switch, generator rating, conductors, overcurrent, grounding",
           "section": "one_line",
           "quote": "Main service and rating. Transfer switch. Generator connection point, Generator kW/kVA rating. Panels served by the generator. Wiring methods and conductor sizing. Rating and location of overcurrent devices. Grounding and bonding details.",
@@ -578,14 +570,6 @@
           "item": "Plans and manufacturer instructions available on-site at inspection",
           "section": "equipment",
           "quote": "Have plans and manufacturer instructions, if any, available. Ensure there is access to all areas of the project work; provide a ladder if one is needed.",
-          "url": "https://www.sanjoseca.gov/businesses/development-services-permit-center/start-your-project/single-family-duplex-properties/solar-storage-battery-projects",
-          "page": null,
-          "ok": true
-        },
-        {
-          "item": "Site plan showing building footprint, PV panels, battery equipment, and utility interconnection point",
-          "section": "site_plan",
-          "quote": "Site Plan - Show the building footprint, location of the PV panels and/or battery equipment, and locations of photovoltaic and utility interconnection point.",
           "url": "https://www.sanjoseca.gov/businesses/development-services-permit-center/start-your-project/single-family-duplex-properties/solar-storage-battery-projects",
           "page": null,
           "ok": true

@@ -143,8 +143,6 @@ DENVER = Jurisdiction(
                             "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Community-Planning-and-Development/Plan-Review-Permits-and-Inspections/Single-Family-and-Duplex-Projects/Solar-Permits"),
                 Requirement("Non-SolarAPP+ systems <10 kW require review of non-engineered electrical plans via Building Log", "one_line",
                             "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Community-Planning-and-Development/Plan-Review-Permits-and-Inspections/Single-Family-and-Duplex-Projects/Solar-Permits"),
-                Requirement("Non-SolarAPP+ systems >=10 kW require stamped and signed engineered electrical plans via Building Log", "one_line",
-                            "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Community-Planning-and-Development/Plan-Review-Permits-and-Inspections/Single-Family-and-Duplex-Projects/Solar-Permits"),
                 Requirement("Zoning permit required if solar panels are installed on the ground", "site_plan",
                             "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Community-Planning-and-Development/Plan-Review-Permits-and-Inspections/Single-Family-and-Duplex-Projects/Solar-Permits"),
             ),

@@ -428,14 +428,6 @@
           "ok": true
         },
         {
-          "item": "Zoning Worksheet with Basic Application for Development Review, site photos, site plan, elevations, and vendor cut sheet",
-          "section": "site_plan",
-          "quote": "In the Worksheet, upload your completed Basic Application for Development Review(PDF, 5MB) including all site photos, a site plan, elevations and/or a cut sheet for vendor.",
-          "url": "https://www.oaklandca.gov/My-Household/Building-and-Remodeling/Homeowner-Projects-Permits/Generators",
-          "page": null,
-          "ok": true
-        },
-        {
           "item": "Residential Electrical Permit application after Zoning Review approval",
           "section": "application",
           "quote": "For small residential generators, apply for Electrical and Plumbing (as needed) permits here: Apply for Electrical Permit: ⇒ Residential (houses, duplexes)",
@@ -525,14 +517,6 @@
           "item": "SolarAPP+ Spec Sheet and Contractors Declaration Form",
           "section": "equipment",
           "quote": "Attach the SolarAPP+ Spec Sheet. Attach your Contractors Declaration Form.",
-          "url": "https://www.oaklandca.gov/My-Household/Building-and-Remodeling/Homeowner-Projects-Permits/Solar-Energy-Systems-Facilities",
-          "page": null,
-          "ok": true
-        },
-        {
-          "item": "SolarAPP+ approval number, SolarAPP+ Approval Document, Spec Sheet, and Contractors Declaration Form (for SolarAPP+)",
-          "section": "application",
-          "quote": "Input the SolarAPP+ approval number and attach the SolarAPP+ Approval Document to proceed. Attach the SolarAPP+ Spec Sheet. Attach your Contractors Declaration Form.",
           "url": "https://www.oaklandca.gov/My-Household/Building-and-Remodeling/Homeowner-Projects-Permits/Solar-Energy-Systems-Facilities",
           "page": null,
           "ok": true

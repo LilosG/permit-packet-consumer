@@ -1,0 +1,50 @@
+{
+  "jurisdiction_key": "bellevue-wa",
+  "city": "Bellevue",
+  "state": "WA",
+  "checked_on": "2026-12-03",
+  "code_edition": {
+    "value": "2023 NEC",
+    "effective_date": "2024-04-01",
+    "quote": "The 2023 National Electrical Code (NEC) and 2023 Washington Cities Electrical Codes became effective on April 1, 2024.",
+    "url": "https://bellevuewa.gov/city-government/departments/development/codes-and-guidelines/building-fire-codes-and-guidelines",
+    "ok": true
+  },
+  "utility": {
+    "name": null,
+    "requirements": []
+  },
+  "open_questions": [],
+  "jobs": {
+    "ev_charger": {
+      "permit_required": {
+        "value": "yes",
+        "quote": "Electric Vehicle Charging Stations A permit is required to install a charging station.",
+        "url": "https://bellevuewa.gov/city-government/departments/development/permits/faqs/work-requiring-permits",
+        "ok": true
+      },
+      "requirements": [],
+      "local_rules": []
+    },
+    "service_upgrade": {
+      "permit_required": {
+        "value": "yes",
+        "quote": "A permit is required for adding or moving electrical circuits and for changes to the service panel.",
+        "url": "https://bellevuewa.gov/city-government/departments/development/permits/faqs/work-requiring-permits",
+        "ok": true
+      },
+      "requirements": [],
+      "local_rules": []
+    },
+    "solar_storage": {
+      "permit_required": {
+        "value": "yes",
+        "quote": "Electrical permits are required for all solar electric systems.",
+        "url": "https://bellevuewa.gov/sites/default/files/media/pdf_document/B-10_SolarElectricPV_rooftop_sf_res.pdf",
+        "ok": true
+      },
+      "requirements": [],
+      "local_rules": []
+    }
+  }
+}

@@ -8,3 +8,4 @@ __pycache__/
 .cache/evidence_fetch/
 evidence_backup_*/
 .cache/research/
+evidence/research/
