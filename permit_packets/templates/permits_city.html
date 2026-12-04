@@ -3,10 +3,10 @@
 {% block main %}
 <main class="page-main content">
 <header class="sub-hero">
-  <p class="eyebrow-pill">Local Jurisdiction Rules <i>•</i> {{ city.nec_edition or "NEC" }}</p>
+  <p class="eyebrow-pill">Local Jurisdiction Rules{% if city.nec_edition %} <i>•</i> {{ city.nec_edition }}{% endif %}</p>
   <h1>{{ h1 }}</h1>
   <p class="byline">{{ author }}{% if verified %} · <span class="verified">Last verified: {{ verified }}</span>{% endif %}</p>
-  <p class="answer">{{ city.label }} has {{ rows|length }} residential electrical job{{ "s" if rows|length != 1 }} on file.{% if city.nec_edition %} {{ city.name }} enforces the {{ city.nec_edition }}.{% endif %}</p>
+  <p class="answer">Residential electrical permit requirements, code edition, and submittal checklists for {{ city.label }}{% if city.department %} ({{ city.department }}){% endif %}.{% if city.nec_edition %} {{ city.name }} enforces the {{ city.nec_edition }}.{% endif %} Preview a complete permit packet free before downloading.</p>
   <p class="cta-row">{{ cta("/start/?city=" ~ city.key) }}<a class="btn-secondary" href="/sample-packet/">See a sample packet</a></p>
   {{ packet_strip() }}
 </header>
@@ -18,21 +18,47 @@
 {% if who_bullets %}<ul>{% for b in who_bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
 </section>{% endif %}
 {% if city.portal_url %}<p class="portal-line">Where to file: <a href="{{ city.portal_url }}" rel="noopener">{{ city.website_label or city.portal_url }}</a></p>{% endif %}
+
 <div class="table-wrap"><table class="data-table">
 <thead><tr><th>Job</th><th>Permit required</th><th>Code edition</th><th>Verified</th></tr></thead>
 <tbody>
-{%- for r in rows %}<tr><td class="c-title"><a href="{{ r.url }}">{{ r.job }}</a></td><td data-label="Permit required"{% if not r.permit %} class="empty"{% endif %}>{{ r.permit }}</td><td data-label="Code edition"{% if not r.edition %} class="empty"{% endif %}>{{ r.edition }}</td><td data-label="Verified"{% if not r.verified %} class="empty"{% endif %}><span class="verified">{{ r.verified }}</span></td></tr>{% endfor %}
+{%- for r in rows %}<tr><td class="c-title"><a href="{{ r.url }}">{{ r.job }}</a></td><td data-label="Permit required"{% if not r.permit %} class="empty"{% endif %}>{{ r.permit or "—" }}</td><td data-label="Code edition"{% if not r.edition %} class="empty"{% endif %}>{{ r.edition or "—" }}</td><td data-label="Verified"{% if not r.verified %} class="empty"{% endif %}><span class="verified">{{ r.verified or "—" }}</span></td></tr>{% endfor %}
 </tbody></table></div>
 
-{% if city_facts %}<h2>Local utility &amp; code summary</h2>
-<div class="table-wrap"><table class="compare"><tbody>
-{%- for k, v in city_facts %}<tr><th scope="row">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
-</tbody></table></div>{% endif %}
-{% if city.fee_note %}<section class="section-card" style="margin-top:24px"><h2>Fees</h2><p>{{ city.fee_note }}</p></section>{% endif %}
+<p class="guarantee-note"><b>Re-draft guarantee:</b> {{ guarantee }}</p>
+
+<div class="section-stack">
+{% if city_facts %}<section class="section-card">
+  <h2>Local utility &amp; code summary</h2>
+  <div class="table-wrap"><table class="compare"><tbody>
+  {%- for k, v in city_facts %}<tr><th scope="row">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>{% endif %}
+
+{% if city.fee_note %}<section class="section-card">
+  <h2>Permit fees in {{ city.name }}</h2>
+  <p>{{ city.fee_note }}</p>
+</section>{% endif %}
+
+<section class="section-card pro-row">
+  <h2>Electrician or contractor pulling permits in {{ city.name }}?</h2>
+  <p><a href="/pro-credits/">Prepaid Pro Credits</a> bring packets down to ${{ '%.0f'|format(pricing.per_credit('pack_25')) }}–${{ '%.0f'|format(pricing.per_credit('pack_5')) }} each (or {{ pricing.pack_credits(pricing.STARTER_PACK) }} starter credits for ${{ pricing.pack_price(pricing.STARTER_PACK) }}), with your company title block, site photos, and AutoCAD (.dwg + .dxf) included.</p>
+</section>
+
+{% if nearby_cities %}<section class="section-card">
+  <h2>More {{ state_name }} electrical permit guides</h2>
+  <p>Browse <a href="{{ state_path }}">all {{ state_name }} cities</a>: {% for c_label, c_url in nearby_cities %}<a href="{{ c_url }}">{{ c_label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}.</p>
+</section>{% endif %}
+</div>
+
 {% if city_faqs %}<h2 id="faq">Electrical permit questions in {{ city.name }}</h2>
 {{ faq_details(city_faqs) }}{% endif %}
+
 {% set related_job = "" %}{% include "partials/related.html" %}
-{% if city.sources %}<section class="section-card" style="margin-top:28px"><h2>Official sources</h2>
-<ul class="sources">{% for url in city.sources %}<li><a href="{{ url }}" rel="noopener">{{ url }}</a></li>{% endfor %}</ul></section>{% endif %}
+
+{% if city.sources %}<div class="section-stack"><section class="section-card">
+  <h2>Official sources</h2>
+  <ul class="sources">{% for url in city.sources %}<li><a href="{{ url }}" rel="noopener">{{ url }}</a></li>{% endfor %}</ul>
+</section></div>{% endif %}
 </main>
 {% endblock %}

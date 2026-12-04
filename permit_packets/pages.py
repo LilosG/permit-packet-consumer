@@ -491,11 +491,12 @@ def permits_city(state: str, city: str) -> Response:
             if locations.job_indexable(found, slug) or found.known_for(sitedata.JOBS[slug].type_key)]
     verified = _date(found.rules_date) if found.rules_date else ""
     ok = locations.city_indexable(found)
-    meta = seo.page_meta(
-        _location_title(h1),
-        f"{found.label} electrical permits: {', '.join(r['job'].lower() for r in rows)}. Who may pull, code edition, sources."
-        + (f" Checked {verified}." if verified else ""),
-        path, robots=_robots(ok))
+    code_short = found.nec_edition.split(" (")[0] if found.nec_edition else "NEC"
+    city_desc = (
+        f"{found.label} electrical permits: EV chargers, panel upgrades, subpanels, generators & solar. "
+        f"Who may pull, {code_short} rules & checklists."
+    )
+    meta = seo.page_meta(_location_title(h1), city_desc, path, robots=_robots(ok))
     data = seo.dataset(f"Residential electrical permit rules in {found.label}",
                        f"Permit requirement, who may pull it and the NEC edition for each job in {found.label}.",
                        path, found.rules_date, ["electrical permit", found.label], [found.label])
@@ -511,22 +512,35 @@ def permits_city(state: str, city: str) -> Response:
         city_facts.append(("Outdoor design temp (NEC 310.15)", f"{found.design_ambient_f}°F ({found.design_ambient_label})"))
     if found.service_raceways:
         city_facts.append(("Service raceway rules", ", ".join(found.service_raceways)))
+    dept = found.department or f"{found.name}'s building department"
+    submit_answer = (
+        f"{found.submit_how}" + (f" Reviewing department: {found.department}." if found.department else "")
+        if found.submit_how
+        else f"Submit residential electrical permit applications through {dept}."
+    )
+    edition_answer = (
+        f"{found.name} enforces the {found.nec_edition} alongside local municipal amendments."
+        if found.nec_edition
+        else f"Confirm the locally adopted NEC edition and municipal amendments with {dept} before filing."
+    )
     city_faqs = [
         (f"Can a homeowner pull an electrical permit in {found.name}?",
-         _first_sentence(found.who_may_pull) or f"Confirm owner-builder and contractor licensing rules with {found.department or found.name}."),
-        (f"How do I submit an electrical permit application in {found.name}?",
-         f"{found.submit_how}" + (f" Reviewing department: {found.department}." if found.department else "")),
-        (f"Which electrical code edition does {found.name} enforce?",
-         f"{found.name} enforces the {found.nec_edition} alongside local municipal amendments."),
+         _first_sentence(found.who_may_pull) or f"Confirm owner-builder and contractor licensing rules with {dept}."),
+        (f"How do I submit an electrical permit application in {found.name}?", submit_answer),
+        (f"Which electrical code edition does {found.name} enforce?", edition_answer),
         (f"Which residential electrical jobs require plans in {found.name}?",
          _city_plans_answer(found, rows)),
     ]
     if found.fee_note:
         city_faqs.append((f"How are electrical permit fees calculated in {found.name}?", found.fee_note))
+    same_state = [c for c in sitedata.cities_by_state().get(state, []) if c.key != found.key]
+    same_state.sort(key=lambda c: (not bool(c.rules_date), c.name))
+    nearby_cities = [(c.label, sitedata.city_path(c)) for c in same_state[:6]]
     city_jsonld = [data, seo.faq(city_faqs)] if ok else []
     return render("permits_city.html", meta=meta, jsonld=city_jsonld, crumbs=crumbs, final_cta=True, rows=rows,
                   city=found, filing=filing_line(found), h1=h1, verified=verified, who_lead=who_lead, who_bullets=who_bullets,
-                  city_facts=city_facts, city_faqs=city_faqs)
+                  city_facts=city_facts, city_faqs=city_faqs, guarantee=content.GUARANTEE,
+                  nearby_cities=nearby_cities, state_name=_state_name(state), state_path=f"/permits/{state}/")
 
 
 NOTE_WORDS = 170
@@ -567,17 +581,27 @@ def _job_view(found, slug: str) -> dict:
     more_notes = len(checklist.notes) - len(notes)
     reviewer = [r.item for r in checklist.items]
     no_plan_url = found.no_plan_jobs.get(job.type_key, "")
-    apply_answer = f"{found.submit_how}"
+    dept = found.department or f"{found.name}'s building department"
     if no_plan_url:  # single-family installs need no plans here: do not call for plans in the answer
         apply_answer = f"Single-family {job_phrase(job.type_key)} installs qualify for a no-plan Simple Permit in {found.name}."
+    elif found.submit_how:
+        apply_answer = found.submit_how
+    else:
+        apply_answer = f"Submit your {job_phrase(job.type_key)} permit application through {dept}."
+    who_first = _first_sentence(found.who_may_pull)
+    who_faq_answer = f"{filing_line(found)} {who_first}".strip() if who_first else filing_line(found)
+    code_faq_answer = (
+        f"{found.nec_edition}, with the city's local amendments."
+        if found.nec_edition
+        else f"Confirm the locally adopted NEC edition and municipal amendments with {dept}."
+    )
     faqs = [
-        (f"Do I need a permit for {job_phrase(job.type_key, article=True)} in {found.name}?", found.permit_notes.get(job.type_key) or f"{found.label}'s official sources confirm an electrical permit is required for this job."),
-        (f"Who can pull the {job_phrase(job.type_key)} permit in {found.name}?",
-         filing_line(found) + " " + _first_sentence(found.who_may_pull)),
+        (f"Do I need a permit for {job_phrase(job.type_key, article=True)} in {found.name}?",
+         found.permit_notes.get(job.type_key) or f"{found.label} requires an electrical permit for {job_phrase(job.type_key, article=True)}."),
+        (f"Who can pull the {job_phrase(job.type_key)} permit in {found.name}?", who_faq_answer),
         (f"Where do I apply in {found.name}?",
          apply_answer + (f" Portal: {found.portal_url}." if found.portal_url else "") + (f" Department: {found.department}." if found.department else "")),
-        (f"Which electrical code does {found.name} enforce?",
-         f"{found.nec_edition}, with the city's local amendments."),
+        (f"Which electrical code does {found.name} enforce?", code_faq_answer),
     ]
     if found.fee_note:
         faqs.append((f"What does the permit cost in {found.name}?", found.fee_note))
@@ -646,7 +670,8 @@ def permits_job(state: str, city: str, job: str) -> Response:
     service_schema = seo.service(f"{label} Permit Packet in {found.label}", found.label, seo.tier_offers())
     return render("permits_job.html", meta=meta, jsonld=[seo.faq(view["faqs"]), service_schema], crumbs=crumbs, final_cta=True,
                   city=found, h1=h1, verified=_date(found.rules_date) if found.rules_date else "",
-                  city_path=sitedata.city_path(found), cta_href=f"/start/?job={job}&city={found.key}", **view)
+                  city_path=sitedata.city_path(found), cta_href=f"/start/?job={job}&city={found.key}",
+                  guarantee=content.GUARANTEE, **view)
 
 
 # ---- Legal and support pages ----
