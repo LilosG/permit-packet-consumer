@@ -1,0 +1,19 @@
+{
+  "jurisdiction_key": "mesa-az",
+  "city": "Mesa",
+  "state": "AZ",
+  "checked_on": "2026-11-26",
+  "code_edition": {
+    "value": "2023 NEC",
+    "effective_date": "unknown",
+    "quote": "All references comply with 2023 National Electrical Code (NEC), 2024 International Residential Code (IRC), and 2024 International Building Code (IBC) including City of Mesa amendments.",
+    "url": "https://www.mesaaz.gov/files/assets/public/v/1/business-development/devsvcs/checklists/ned-checklist-electric-code.pdf",
+    "ok": true
+  },
+  "utility": {
+    "name": null,
+    "requirements": []
+  },
+  "open_questions": [],
+  "jobs": {}
+}

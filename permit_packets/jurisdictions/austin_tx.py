@@ -14,8 +14,8 @@ SOURCE_LABEL = "From Austin DSD electrical permitting guidelines"
 AUSTIN = Jurisdiction(
     key="austin-tx", name="Austin", state="TX", known=True,
     no_plan_jobs={'ev_charger': 'https://www.austintexas.gov/development-services/types-permits', 'service_upgrade': 'https://www.austintexas.gov/development-services/types-permits', 'subpanel': 'https://www.austintexas.gov/development-services/types-permits', 'appliance_circuit': 'https://www.austintexas.gov/development-services/types-permits'},
-    last_verified="2026-11-25",
-    permit_rules_verified="2026-11-25",
+    last_verified="2026-12-03",
+    permit_rules_verified="2026-12-03",
     who_may_pull="Homeowner must have a homestead exemption filed with county tax appraisal district, own/occupy property as of Jan 1, apply in person with affidavit and photo ID, not pull another homestead permit within 12 months, and work cannot include the main electric service.",
     owner_may_file=True,
     portal_url="https://www.austintexas.gov/department/development-services",

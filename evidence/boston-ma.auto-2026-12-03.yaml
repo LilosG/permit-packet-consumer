@@ -1,0 +1,20 @@
+jurisdiction_key: boston-ma
+city: Boston
+state: MA
+checked_on: '2026-12-03'
+jobs:
+  ev_charger:
+    permit_required:
+      value: 'yes'
+      quote: All EV charging station installations require electrical permits (building permits in some cases)
+      url: https://www.boston.gov/sites/default/files/file/2024/09/CB2024-03.pdf
+  solar_storage:
+    permit_required:
+      value: 'yes'
+      quote: Installing solar panels in the City of Boston requires both a building permit and an electrical permit through the Building Division, along with the submission of all required supporting documents.
+      url: https://www.boston.gov/boston-permitting/install-or-replace/install-or-replace-solar-panels
+    plans_required_single_family:
+      value: 'yes'
+      quote: Engineer-stamped plans showing the location of Energy Storage System (ESS) batteries
+      url: https://www.boston.gov/boston-permitting/install-or-replace/install-or-replace-solar-panels
+      conditions: Short Form (systems under 20 kWh on 1-2 family homes) still requires engineer-stamped plans showing the location of Energy Storage System (ESS) batteries; systems 20 kWh or greater, or on 3-family or larger buildings, go through the Long Form process requiring stamped, signed and dated architectural or engineering plans.

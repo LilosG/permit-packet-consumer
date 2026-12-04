@@ -1,0 +1,15 @@
+jurisdiction_key: buffalo-ny
+city: Buffalo
+state: NY
+checked_on: '2026-12-03'
+jobs: {}
+who_may_file:
+  owner_may_file: true
+  conditions: Owner-occupant of a one- or two-family dwelling; must prove personal qualification to the Chief Electrical Inspector.
+  quote: Notwithstanding any other provision of this section, a permit shall be issued to an owner-occupant of a one- or two-family dwelling, provided that he has proved to the Chief Electrical Inspector that he is personally qualified to perform electrical work.
+  url: https://ecode360.com/13584381
+code_edition:
+  value: 2023 NEC
+  effective_date: unknown
+  quote: Electrical work is regulated by Chapter 27 of the BCNYS and the 2023 NEC.
+  url: https://www.buffalony.gov/448/Building-Code

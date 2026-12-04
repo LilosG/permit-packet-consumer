@@ -516,14 +516,6 @@
           "ok": true
         },
         {
-          "item": "Permit application signed by both owner and contractor and notarized for both signatures",
-          "section": "application",
-          "quote": "Permit application, signed by owner & contractor and notarized for both signatures. This application will be printed after you apply online, below.",
-          "url": "https://www.miami.gov/Permits-Construction/Permit-Catalog/Get-a-Permit-to-Install-Solar-Panels",
-          "page": null,
-          "ok": true
-        },
-        {
           "item": "Plans with riser diagram, OCP/equipment sizes, inverter/PV specs, NEC 705.12(D) (120%) compliance, labels, and mounting details",
           "section": "one_line",
           "quote": "Riser diagram showing existing equipment sizes and OCP size. DC/AC inverter specifications and photovoltaic panel specifications. Diagram of both systems integrated/interconnected. Show all labels required on equipment.",

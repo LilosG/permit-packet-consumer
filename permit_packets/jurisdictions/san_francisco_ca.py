@@ -40,9 +40,9 @@ CODE_NOTE = (
 
 SAN_FRANCISCO = Jurisdiction(
     key="san-francisco-ca", name="San Francisco", state="CA", known=True,
-    last_verified="2026-11-25",
+    last_verified="2026-12-03",
     no_plan_jobs={'service_upgrade': 'https://www.sf.gov/apply-electrical-permit', 'subpanel': 'https://www.sf.gov/apply-electrical-permit', 'appliance_circuit': 'https://www.sf.gov/apply-electrical-permit', 'generator': 'https://www.sf.gov/apply-electrical-permit'},
-    permit_rules_verified="2026-11-25",
+    permit_rules_verified="2026-12-03",
     who_may_pull="Single-family dwelling only; homeowner must perform the electrical work themselves and sign the declaration not to hire a contractor (SFEC Section 89.120(E)); LLCs are not eligible; must present ID to prove ownership (plus proof of ownership if recently purchased, or proof of authorized signatory status if owned by a trust). If work fails to comply with SFEC and corrections are not made as required by DBI, deficiencies must be corrected by a State licensed electrical contractor under a separate permit. Note: Solar PV and energy storage permits are restricted to California-licensed contractors (C-10, or C-46 without battery storage).",
     owner_may_file=True,
     portal_url="https://sf.gov/apply-electrical-permit",
@@ -129,8 +129,6 @@ SAN_FRANCISCO = Jurisdiction(
                 Requirement("Panel schedule (CEC 220)", "panel_schedule",
                             "https://sfmta.com/media/36888/download"),
                 Requirement("Project address, parcel number, owner/contractor contact details, and valid contractor license", "application",
-                            "https://media.api.sf.gov/documents/IS_E-02.EV.Charging_Final_Signed.pdf"),
-                Requirement("EVSE manufacturer specifications and installation guidelines", "equipment",
                             "https://media.api.sf.gov/documents/IS_E-02.EV.Charging_Final_Signed.pdf"),
                 Requirement("Electrical load calculation and panel schedule per CEC Article 220", "load",
                             "https://media.api.sf.gov/documents/IS_E-02.EV.Charging_Final_Signed.pdf"),

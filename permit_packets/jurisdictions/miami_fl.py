@@ -104,8 +104,6 @@ MIAMI = replace(
                             "https://www.miami.gov/Permits-Construction/Permit-Catalog/Get-a-Permit-to-Install-Solar-Panels"),
                 Requirement("Transfer switch (manual or automatic) and switching equipment detail from and to the public utility electrical system", "one_line",
                             "https://www.miami.gov/Permits-Construction/Permit-Catalog/Get-a-Permit-to-Install-Solar-Panels"),
-                Requirement("Permit application signed by both owner and contractor and notarized for both signatures", "application",
-                            "https://www.miami.gov/Permits-Construction/Permit-Catalog/Get-a-Permit-to-Install-Solar-Panels"),
                 Requirement("Plans with riser diagram, OCP/equipment sizes, inverter/PV specs, NEC 705.12(D) (120%) compliance, labels, and mounting details", "one_line",
                             "https://www.miami.gov/Permits-Construction/Permit-Catalog/Get-a-Permit-to-Install-Solar-Panels"),
                 Requirement("Two copies of a signed and sealed Florida P.E. structural letter for normal and hurricane FBC wind conditions", "by_others",

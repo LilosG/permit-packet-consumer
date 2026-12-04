@@ -14,8 +14,8 @@ SOURCE_LABEL = "From Portland BDS residential electrical guidelines"
 PORTLAND = Jurisdiction(
     key="portland-or", name="Portland", state="OR", known=True,
     no_plan_jobs={'ev_charger': 'https://www.portland.gov/ppd/documents/electrical-plan-review-program-guide/download', 'service_upgrade': 'https://www.portland.gov/ppd/documents/electrical-plan-review-program-guide/download', 'subpanel': 'https://www.portland.gov/ppd/documents/electrical-plan-review-program-guide/download', 'appliance_circuit': 'https://www.portland.gov/ppd/documents/electrical-plan-review-program-guide/download', 'generator': 'https://www.portland.gov/ppd/documents/electrical-plan-review-program-guide/download'},
-    last_verified="2026-11-25",
-    permit_rules_verified="2026-11-25",
+    last_verified="2026-12-03",
+    permit_rules_verified="2026-12-03",
     who_may_pull="Recorded property owner (not an LLC) who owns and lives in the single-family home or duplex side as their primary residence, not intended for sale, lease, or rent; work done by homeowner or immediate family member only",
     owner_may_file=True,
     portal_url="https://www.portland.gov/bds/residential-permitting/residential-electrical-permits",

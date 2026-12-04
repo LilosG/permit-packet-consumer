@@ -1,0 +1,28 @@
+jurisdiction_key: tampa-fl
+city: Tampa
+state: FL
+checked_on: '2026-11-26'
+jobs:
+  service_upgrade:
+    plans_required_single_family:
+      value: depends
+      quote: 'Electrical Plans: … Any construction project designed for public assembly with an area greater than 5,000 square feet, or an electrical system requiring an aggregate service capacity greater than 400 amperes, or the valuation of the electrical work is greater than $5,000.'
+      url: https://www.tampa.gov/construction-services/how-do-i
+      conditions: Electrical plans must be prepared by an architect or engineer when the electrical system requires an aggregate service capacity greater than 400 amperes, or the valuation of the electrical work is greater than $5,000.
+  subpanel:
+    plans_required_single_family:
+      value: depends
+      quote: 'Electrical Plans: … Any construction project designed for public assembly with an area greater than 5,000 square feet, or an electrical system requiring an aggregate service capacity greater than 400 amperes, or the valuation of the electrical work is greater than $5,000.'
+      url: https://www.tampa.gov/construction-services/how-do-i
+      conditions: Electrical plans must be prepared by an architect or engineer when the electrical system requires an aggregate service capacity greater than 400 amperes, or the valuation of the electrical work is greater than $5,000.
+  generator:
+    plans_required_single_family:
+      value: 'yes'
+      quote: 'Generators Site Plan Location and Dimensions: … Plan indicating location of proposed generator and all dimensions to property liens, trees, and to existing structures.'
+      url: https://www.tampa.gov/construction-services/residential-permits/new-construction/plan-review/residential-plan-review
+      conditions: Residential generators
+who_may_file:
+  owner_may_file: true
+  conditions: Owner must occupy the property; not intended for sale; may act as own electrical contractor.
+  quote: An owner of property making application for permit, supervising, and doing the work in connection with the construction, maintenance, repair, and alteration of and addition to a single-family or duplex residence for his or her own use and occupancy and not intended for sale or an owner of property when acting as his or her own electrical contractor
+  url: https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0400-0499/0489/Sections/0489.503.html

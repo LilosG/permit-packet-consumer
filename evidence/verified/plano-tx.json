@@ -1,0 +1,67 @@
+{
+  "jurisdiction_key": "plano-tx",
+  "city": "Plano",
+  "state": "TX",
+  "checked_on": "2026-11-26",
+  "who_may_file": {
+    "owner_may_file": true,
+    "conditions": "Private residence; contractor working under the homeowner’s permit must meet state requirements for license registration.",
+    "quote": "Homeowners may obtain permits for their private residence without being registered, however a contractor working under the homeowner’s permit must meet state requirements for license registration.",
+    "url": "https://content.civicplus.com/api/assets/tx-plano/bcb1c181-ada4-4d3a-884d-79ee6564eef0",
+    "ok": true
+  },
+  "code_edition": {
+    "value": "2023 NEC",
+    "effective_date": "unknown",
+    "quote": "The 2023 Edition of the National Electrical Code, as published by the National Fire Protection Association, a copy of which is on file in the office of the city secretary, is hereby adopted and designated as the electrical code of the city to the same extent as if such code were copied verbatim in this article.",
+    "url": "https://library.municode.com/tx/plano/codes/code_of_ordinances?nodeId=PTIICOOR_CH6BUBURE_ARTIXELCO&showChanges=true",
+    "ok": true
+  },
+  "utility": {
+    "name": null,
+    "requirements": []
+  },
+  "open_questions": [],
+  "jobs": {
+    "service_upgrade": {
+      "permit_required": {
+        "value": "yes",
+        "quote": "A homeowner may personally install electrical conductors or equipment within his place of residence if the owner applies for and receives a permit, pays required fees, does work in accordance with this code, and applies for an inspection.",
+        "url": "https://content.civicplus.com/api/assets/tx-plano/a02ab20b-0bfe-4700-8a9d-47ba4e645252?cache=1800",
+        "ok": true
+      },
+      "requirements": [],
+      "local_rules": []
+    },
+    "subpanel": {
+      "permit_required": {
+        "value": "yes",
+        "quote": "A homeowner may personally install electrical conductors or equipment within his place of residence if the owner applies for and receives a permit, pays required fees, does work in accordance with this code, and applies for an inspection.",
+        "url": "https://content.civicplus.com/api/assets/tx-plano/a02ab20b-0bfe-4700-8a9d-47ba4e645252?cache=1800",
+        "ok": true
+      },
+      "requirements": [],
+      "local_rules": []
+    },
+    "generator": {
+      "permit_required": {
+        "value": "yes",
+        "quote": "Electrical work. (Repair work such as replacing switches, plugs and ballasts is exempt).",
+        "url": "https://content.civicplus.com/api/assets/tx-plano/eaf4603a-f732-4289-9bff-f630b3b7c32a",
+        "ok": true
+      },
+      "requirements": [],
+      "local_rules": []
+    },
+    "solar_storage": {
+      "permit_required": {
+        "value": "yes",
+        "quote": "Electrical work. (Repair work such as replacing switches, plugs and ballasts is exempt).",
+        "url": "https://content.civicplus.com/api/assets/tx-plano/eaf4603a-f732-4289-9bff-f630b3b7c32a",
+        "ok": true
+      },
+      "requirements": [],
+      "local_rules": []
+    }
+  }
+}

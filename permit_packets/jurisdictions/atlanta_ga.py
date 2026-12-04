@@ -9,8 +9,8 @@ ATLANTA = replace(
     owner_may_file=True,
     who_may_pull="The homeowner is the legal owner of a single-family home they will live in for at least 12 months after the work, signs the City of Atlanta Homeowner's Affidavit, and personally does the work.",
     no_plan_jobs={'ev_charger': 'https://www.atlantaga.gov/residents/city-hall/online-services/apply-for-a-technical-permit', 'service_upgrade': 'https://www.atlantaga.gov/residents/city-hall/online-services/apply-for-a-technical-permit', 'subpanel': 'https://www.atlantaga.gov/residents/city-hall/online-services/apply-for-a-technical-permit', 'appliance_circuit': 'https://www.atlantaga.gov/residents/city-hall/online-services/apply-for-a-technical-permit', 'generator': 'https://www.atlantaga.gov/residents/city-hall/online-services/apply-for-a-technical-permit'},
-    permit_rules_verified="2026-11-25",
-    last_verified="2026-11-25",
+    permit_rules_verified="2026-12-03",
+    last_verified="2026-12-03",
     checklists={
         **ATLANTA.checklists,
         "ev_charger": replace(

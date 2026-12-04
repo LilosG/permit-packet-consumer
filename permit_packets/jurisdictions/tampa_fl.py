@@ -15,7 +15,7 @@ TAMPA = Jurisdiction(
     key="tampa-fl", name="Tampa", state="FL", known=True,
     code_name="NEC",
     permit_rules_verified="2026-11-21",
-    who_may_pull="Florida licensed electrical contractors or qualifying owner-builders of single-family homes.",
+    who_may_pull="Owner must occupy the property; not intended for sale; may act as own electrical contractor.",
     owner_may_file=True,
     portal_url="https://www.tampa.gov/construction-services",
     fee_note="Electrical permit fees are set by the City of Tampa Construction Services fee schedule.",
