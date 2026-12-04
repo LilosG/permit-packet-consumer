@@ -1758,7 +1758,7 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
 .pack-rows li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .page-main.content .starter-card { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center; margin-top: 28px; border: 2px solid var(--blue); background: linear-gradient(135deg, #eff6ff 0%, #ffffff 55%); }
 .page-main.content .starter-card h2 { margin: 0; padding: 0; border: 0; font-size: 22px; }
-.starter-card .starter-form { display: grid; gap: 10px; }
+.starter-card .starter-form { margin-top: 0; padding: 18px; border: 1px solid #cbd5e1; border-radius: var(--r-md); background: #fff; box-shadow: var(--shadow-sm); }
 @media (max-width: 700px) { .price-pair, .page-main.content .starter-card { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Audience Switch, Deliverable Strip & Contractor Pro Callouts ---- */
@@ -1871,4 +1871,55 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
 @media (max-width: 560px) {
   .hero-pro-offer { flex-direction: column; align-items: flex-start; }
   .wizard-pro-compare .btn-secondary { width: 100%; }
+}
+
+/* ---- Central Pricing Grid Alignment, Compare Table, Preview Banner & Pack Forms ---- */
+.price .tier-list { margin-bottom: 20px; }
+@media (min-width: 861px) {
+  .price-grid:not(#packs) .price-head h3 { min-height: 2.5em; line-height: 1.25; }
+  .price-grid:not(#packs) .price-desc { min-height: 5.8em; }
+  #packs .price-head h3 { min-height: 1.5em; line-height: 1.25; }
+  #packs .price-desc { min-height: 3em; }
+}
+
+.page-main.content #packs { margin-top: 34px; }
+.starter-copy .starter-was { margin-top: 6px; color: var(--muted); font-size: 14px; }
+.starter-copy .price-desc { margin-top: 8px; margin-bottom: 0; }
+
+.pack-form { display: grid; gap: 14px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
+.pack-form label.field { margin: 0; color: var(--ink); font: 600 13.5px/1.3 var(--display); }
+.pack-form label.field input[type="email"] { margin-top: 7px; padding: 11px 14px; border: 1.5px solid #94a3b8; border-radius: 10px; background: #f8fafc; color: var(--ink); font-size: 15px; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .05); }
+.pack-form label.field input[type="email"]::placeholder { color: #64748b; }
+.pack-form label.field input[type="email"]:hover { border-color: #64748b; background: #fff; }
+.pack-form label.field input[type="email"]:focus { border-color: var(--blue); background: #fff; outline: 3px solid rgba(29, 78, 216, .16); outline-offset: 0; }
+
+.preview-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; }
+.preview-banner > div { flex: 1 1 420px; }
+.preview-banner > div p { margin-bottom: 0; }
+.preview-banner > a { flex: none; white-space: nowrap; }
+
+.compare-wrap { border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; box-shadow: var(--shadow-sm); overflow-x: auto; }
+.compare-wrap table.compare th,
+.compare-wrap table.compare td { padding: 14px 16px; vertical-align: middle; }
+.compare-wrap table.compare tbody tr:last-child th,
+.compare-wrap table.compare tbody tr:last-child td { border-bottom: 0; }
+.compare-wrap table.compare tbody tr:hover th,
+.compare-wrap table.compare tbody tr:hover td { background: rgba(248, 250, 252, .8); }
+.compare-wrap table.compare thead th.col-featured { background: #eff6ff; color: var(--blue); border-bottom: 2px solid var(--blue); }
+.compare-wrap table.compare tbody td.col-featured { background: rgba(239, 246, 255, .55); font-weight: 500; }
+.compare-wrap table.compare tbody tr:hover td.col-featured { background: rgba(219, 234, 254, .55); }
+.cmp-yes { display: inline-flex; align-items: center; gap: 6px; color: #047857; font-weight: 600; }
+.cmp-yes .ic { width: 16px; height: 16px; flex: none; color: #059669; }
+.cmp-no { color: var(--muted); }
+.cmp-text { color: var(--ink); }
+
+.pro-pricing-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 28px; }
+.pro-pricing-copy { flex: 1 1 460px; }
+.pro-pricing-copy h2 { margin-top: 2px; }
+.pro-pricing-copy p:last-child { margin-bottom: 0; }
+.pro-pricing-callout > .btn-primary { flex: none; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .preview-banner > a,
+  .pro-pricing-callout > .btn-primary { width: 100%; }
 }

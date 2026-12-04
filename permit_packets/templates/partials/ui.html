@@ -107,6 +107,12 @@
 </div>
 {%- endmacro %}
 
+{% macro cmp_cell(value) -%}
+{%- if value in ("Yes", "Included") %}<span class="cmp-yes"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>{{ value }}</span>
+{%- elif value == "No" %}<span class="cmp-no">{{ value }}</span>
+{%- else %}<span class="cmp-text">{{ value }}</span>{% endif -%}
+{%- endmacro %}
+
 {% macro faq_details(items) -%}
 <div class="qa-list">
 {%- for item in items %}
