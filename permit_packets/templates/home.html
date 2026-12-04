@@ -51,7 +51,19 @@
       <div class="combo"><input id="hero-address" name="address" type="text" role="combobox" aria-expanded="false" aria-controls="hero-suggestions" aria-autocomplete="list" maxlength="200" placeholder="123 Main St, City, ST" autocomplete="off" required><ul id="hero-suggestions" class="suggest-list" role="listbox" aria-label="Address suggestions" hidden></ul></div>
       <button type="submit" class="btn-primary full" id="hero-submit-btn">Start Free Preview <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     </form>
-    <p class="action-alt"><a class="link" id="hero-sample-link" href="/start/?job=ev-charger&amp;address={{ sample_address|urlencode }}">Try with a sample address</a> <span class="sep" aria-hidden="true">·</span> <a class="link" href="/pro-credits/" id="hero-pro-link">Licensed pro? 3 packets for ${{ pricing.pack_price(pricing.STARTER_PACK) }}</a></p>
+    {%- set sp_price = pricing.pack_price(pricing.STARTER_PACK) %}
+    {%- set sp_credits = pricing.pack_credits(pricing.STARTER_PACK) %}
+    {%- set sp_each = "%.2f"|format(pricing.per_credit(pricing.STARTER_PACK)) %}
+    {%- set sp_saved, sp_pct = pricing.pack_savings_vs_single(pricing.STARTER_PACK) %}
+    <a class="hero-pro-offer" id="hero-pro-offer" href="/pro-credits/" hidden>
+      <span class="hpo-copy">
+        <i class="hpo-badge">Pro Starter</i>
+        <b>{{ sp_credits }} packets for ${{ sp_price }}</b>
+        <em>${{ sp_each }}/job{% if sp_pct > 0 %} · Save {{ sp_pct }}%{% endif %}</em>
+      </span>
+      <span class="hpo-cta">Get {{ sp_credits }}-Pack <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+    </a>
+    <p class="action-alt"><a class="link" id="hero-sample-link" href="/start/?job=ev-charger&amp;address={{ sample_address|urlencode }}">Try with a sample address</a><span id="hero-pro-inline"> <span class="sep" aria-hidden="true">·</span> <a class="link" href="/pro-credits/" id="hero-pro-link">Licensed pro? {{ sp_credits }} packets for ${{ sp_price }}</a></span></p>
     <ul class="check-grid"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>GIS parcel + aerial site plan</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>AutoCAD files (.dwg + .dxf)</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>NEC 220 calc + site photos</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>UL cut sheets + title block</li></ul>
   </div>
 </div></section>
