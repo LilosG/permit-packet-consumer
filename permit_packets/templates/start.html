@@ -544,8 +544,20 @@
           <label class="plan popular"><input type="radio" name="tier" value="instant_packet"{% if prefill.tier_key == "instant_packet" %} checked{% endif %}><span class="plan-body"><i class="badge">Most popular</i>{{ plan_price("instant_packet") }}<span class="plan-name">{{ pricing.TIER_NAMES["instant_packet"] }}</span><span class="plan-desc">The full clean packet: site plan, diagram, schedule, load calc and cut sheets. Download as soon as payment clears.</span><span class="plan-perks"><span>✓ GIS aerial site plan &amp; measured run</span><span>✓ Single-line riser &amp; UL cut sheets</span><span>✓ Combined PDF + split-file ZIP</span><span>✓ Site photos &amp; AutoCAD files (.dwg + .dxf)</span></span></span></label>
           <label class="plan"><input type="radio" name="tier" value="city_checked_24h"{% if prefill.tier_key == "city_checked_24h" %} checked{% endif %}><span class="plan-body"><i class="badge reco" hidden>Recommended</i>{{ plan_price("city_checked_24h") }}<span class="plan-name">{{ pricing.TIER_NAMES["city_checked_24h"] }}</span><span class="plan-desc">Full packet, checked against your city's requirements within 24 hours</span><span class="plan-perks"><span>✓ Everything in Instant Permit Packet</span><span>✓ Manual review vs. city checklist</span><span>✓ Released within 24 hours</span></span></span></label>
         </div>
-        <div class="plans" id="credit-plans" style="grid-template-columns:minmax(0,1fr);margin-top:-6px" hidden>
+        <div class="plans credit-plans" id="credit-plans" hidden>
           <label class="plan"><input type="radio" name="tier" value="credit"><span class="plan-body"><span class="plan-name">Use a prepaid credit</span><span class="plan-desc">One credit pays for one Instant Permit Packet. We email you a link to confirm. <a href="/pro-credits/" target="_blank" rel="noopener">Buy prepaid credits</a></span></span></label>
+          {%- set sp_price = pricing.pack_price(pricing.STARTER_PACK) %}
+          {%- set sp_credits = pricing.pack_credits(pricing.STARTER_PACK) %}
+          {%- set sp_each = "%.2f"|format(pricing.per_credit(pricing.STARTER_PACK)) %}
+          {%- set sp_saved, sp_pct = pricing.pack_savings_vs_single(pricing.STARTER_PACK) %}
+          <aside class="wizard-pro-compare" id="wizard-pro-compare" aria-label="Prepaid starter pack comparison">
+            <div class="wpc-copy">
+              <span class="wpc-pill">First-Time Pro Offer</span>
+              <b>1 packet: {price:instant_packet} vs. {{ sp_credits }}-Pack: ${{ sp_price }} (${{ sp_each }}/job)</b>
+              <span>{% if sp_saved > 0 %}Save ${{ sp_saved }} ({{ sp_pct }}%) on your next {{ sp_credits }} jobs · {% endif %}Good for 12 months · Includes AutoCAD &amp; site photos</span>
+            </div>
+            <a class="btn-secondary" href="/pro-credits/" target="_blank" rel="noopener">Get {{ sp_credits }}-Pack <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </aside>
         </div>
         <div class="checkout-box">
           <div class="redraft-guarantee">

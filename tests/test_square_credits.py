@@ -425,3 +425,18 @@ def test_the_admin_page_has_the_notify_checkbox(client):
     html = client.get("/admin", auth=ADMIN).text
     assert 'type="checkbox" name="notify"' in html and "Send email notification" in html
     assert "notify: form.notify.checked" in html
+
+
+def test_high_intent_pro_credit_placements(client, monkeypatch):
+    freeze(monkeypatch, AFTER_WINDOW)
+    home = client.get("/").text
+    assert 'class="nav-pro" href="/pro-credits/"' in home
+    assert 'id="hero-pro-offer" href="/pro-credits/" hidden' in home
+    assert f"3 packets for ${pricing.STARTER_LAUNCH}" in home
+    assert "$29.67/job" in home and "Save 50%" in home
+
+    start = client.get("/start/").text
+    assert 'class="plans credit-plans" id="credit-plans" hidden' in start
+    assert 'id="wizard-pro-compare"' in start
+    assert f"1 packet: ${pricing.price('instant_packet')} vs. 3-Pack: ${pricing.STARTER_LAUNCH} ($29.67/job)" in start
+    assert "Save $88 (50%)" in start

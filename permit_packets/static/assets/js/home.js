@@ -16,6 +16,8 @@
   const heroSub = $('#hero-card-sub');
   const heroStep = $('#hero-step-note');
   const sampleLink = $('#hero-sample-link');
+  const heroProOffer = $('#hero-pro-offer');
+  const heroProInline = $('#hero-pro-inline');
   const defaultSubHtml = heroSub ? heroSub.innerHTML : '';
 
   function syncRoleLinks(proRole) {
@@ -50,6 +52,8 @@
       if (heroTitle) heroTitle.textContent = 'Start a Contractor Permit Packet';
       if (heroStep) heroStep.textContent = 'Step 1 of 3 · Company & License # Title Block · ~2 min';
       if (heroSub) heroSub.innerHTML = 'Includes editable <b>AutoCAD (.dwg + .dxf)</b>, site photos &amp; your license # · Preview free';
+      if (heroProOffer) heroProOffer.hidden = false;
+      if (heroProInline) heroProInline.hidden = true;
       if (persist && window.PP) window.PP.saveRole(proRole);
       syncRoleLinks(proRole);
     } else {
@@ -57,6 +61,8 @@
       if (heroTitle) heroTitle.textContent = 'Start Your Permit Packet';
       if (heroStep) heroStep.textContent = 'Step 1 of 3 · Owner-Builder or Hiring · ~2 min';
       if (heroSub) heroSub.innerHTML = defaultSubHtml;
+      if (heroProOffer) heroProOffer.hidden = true;
+      if (heroProInline) heroProInline.hidden = false;
       if (persist && window.PP) window.PP.saveRole('diy');
       if (sampleLink) sampleLink.setAttribute('href', sampleLink.getAttribute('href').replace(/[?&]role=electrician/, ''));
       syncRoleLinks('');

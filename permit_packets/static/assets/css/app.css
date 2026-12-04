@@ -37,6 +37,8 @@ h3 { font-size: 18px; line-height: 1.25; font-weight: 700; }
 .nav { display: flex; align-items: center; gap: 2px; }
 .nav a { padding: 7px 10px; border-radius: 999px; white-space: nowrap; color: var(--body); font-size: 14px; font-weight: 500; text-decoration: none; transition: background .15s, color .15s; }
 .nav a:hover { background: var(--blue-soft); color: var(--blue); }
+.nav a.nav-pro { margin-left: 4px; padding: 6px 12px; border: 1px solid #bfdbfe; background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.nav a.nav-pro:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
 .pill-cta { display: inline-flex; align-items: center; gap: 7px; flex: none; white-space: nowrap; padding: 9px 16px; border-radius: 999px; background: var(--blue); color: #fff; font: 600 14px var(--display); text-decoration: none; box-shadow: 0 6px 16px -6px rgba(29, 78, 216, .6); transition: background .15s, transform .15s; }
 .pill-cta:hover { background: var(--blue-hover); transform: translateY(-1px); }
 
@@ -1847,3 +1849,26 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
 .unlock-sheet { border-color: var(--blue-tint); box-shadow: 0 18px 40px -20px rgba(29, 78, 216, .24); }
 .sticky-unlock-bar { transition: transform .2s ease, opacity .2s ease; }
 .sticky-unlock-bar.is-hidden { transform: translateY(110%); opacity: 0; pointer-events: none; }
+
+/* ---- High-intent Pro Credits placements (Hero Electrician bar & Wizard comparison) ---- */
+.hero-pro-offer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 11px 14px; border: 1.5px solid #bfdbfe; border-radius: var(--r-md); background: linear-gradient(135deg, #eff6ff 0%, #ffffff 78%); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.hero-pro-offer:hover { border-color: var(--blue); box-shadow: 0 6px 16px -10px rgba(29, 78, 216, .4); }
+.hero-pro-offer[hidden] { display: none; }
+.hpo-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13.5px; line-height: 1.3; text-align: left; }
+.hpo-badge { padding: 2px 8px; border-radius: 999px; background: var(--blue); color: #fff; font: 700 10.5px/1.3 var(--display); font-style: normal; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.hpo-copy b { color: var(--ink); font-family: var(--display); font-weight: 700; }
+.hpo-copy em { color: var(--body); font-style: normal; font-size: 12.5px; }
+.hpo-cta { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--blue); font: 700 13px var(--display); white-space: nowrap; }
+.hpo-cta .ic { width: 14px; height: 14px; }
+.credit-plans { grid-template-columns: minmax(0, 1fr); margin-top: -6px; }
+.credit-plans[hidden] { display: none; }
+.wizard-pro-compare { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 14px 16px; border: 1.5px solid #bfdbfe; border-radius: var(--r-md); background: linear-gradient(135deg, #eff6ff 0%, #ffffff 78%); text-align: left; }
+.wpc-copy { display: flex; flex-direction: column; gap: 3px; flex: 1 1 280px; }
+.wpc-pill { align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: var(--blue); color: #fff; font: 700 10.5px/1.3 var(--display); letter-spacing: .05em; text-transform: uppercase; }
+.wpc-copy b { color: var(--ink); font: 700 14.5px/1.3 var(--display); }
+.wpc-copy span:not(.wpc-pill) { color: var(--body); font-size: 13px; line-height: 1.35; }
+.wizard-pro-compare .btn-secondary { flex: none; padding: 9px 14px; font-size: 13.5px; }
+@media (max-width: 560px) {
+  .hero-pro-offer { flex-direction: column; align-items: flex-start; }
+  .wizard-pro-compare .btn-secondary { width: 100%; }
+}
