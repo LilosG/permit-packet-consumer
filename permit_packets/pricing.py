@@ -26,7 +26,9 @@ STARTER_PACK = "pack_starter"
 STARTER_CREDITS = 3
 STARTER_REGULAR = 179
 STARTER_LAUNCH = 89
-ALL_PACKS = (*PACKS, STARTER_PACK)  # every pack that can be bought
+UNLIMITED_PACK = "pack_unlimited_1y"
+UNLIMITED_CREDITS = 9999
+ALL_PACKS = (*PACKS, STARTER_PACK, UNLIMITED_PACK)  # every pack that can be bought
 
 BONUS_START = datetime.datetime(2026, 11, 27, 0, 0, 0, tzinfo=TZ)
 BONUS_END = datetime.datetime(2026, 12, 1, 23, 59, 59, tzinfo=TZ)
@@ -57,6 +59,20 @@ def _at(now: datetime.datetime | None) -> datetime.datetime:
     return now.replace(tzinfo=TZ) if now.tzinfo is None else now.astimezone(TZ)
 
 
+UNLIMITED_REGULAR = 499
+UNLIMITED_INTRO = 399
+UNLIMITED_INTRO_ENDS = datetime.datetime(2026, 12, 7, 19, 0, 0, tzinfo=TZ)
+UNLIMITED_DEADLINE_LABEL = "Mon, Dec 7 at 7 PM PT"
+
+
+def unlimited_intro_active(now: datetime.datetime | None = None) -> bool:
+    return _at(now) <= UNLIMITED_INTRO_ENDS
+
+
+def unlimited_price(now: datetime.datetime | None = None) -> int:
+    return UNLIMITED_INTRO if unlimited_intro_active(now) else UNLIMITED_REGULAR
+
+
 def launch_active(now: datetime.datetime | None = None) -> bool:
     return _at(now) <= LAUNCH_ENDS
 
@@ -79,17 +95,23 @@ def price(key: str, now: datetime.datetime | None = None) -> int:
 
 
 def pack_price(key: str, now: datetime.datetime | None = None) -> int:
+    if key == UNLIMITED_PACK:
+        return unlimited_price(now)
     if not launch_active(now):
         return pack_regular_price(key)
     return STARTER_LAUNCH if key == STARTER_PACK else PACK_LAUNCH[key]
 
 
 def pack_regular_price(key: str, now: datetime.datetime | None = None) -> int:
+    if key == UNLIMITED_PACK:
+        return UNLIMITED_REGULAR
     return STARTER_REGULAR if key == STARTER_PACK else PACK_REGULAR[key]
 
 
 def pack_credits(key: str, now: datetime.datetime | None = None) -> int:
     """Credits in a pack: the bonus count during the Black Friday-Cyber Monday window, else the base count."""
+    if key == UNLIMITED_PACK:
+        return UNLIMITED_CREDITS
     if key == STARTER_PACK:
         return STARTER_CREDITS
     return BONUS_CREDITS[key] if bonus_active(now) else PACKS[key]

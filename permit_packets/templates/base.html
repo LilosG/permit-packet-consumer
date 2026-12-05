@@ -19,7 +19,12 @@
 </head>
 <body{% block body_attrs %}{% endblock %}>
 {% include "partials/icons.html" %}
-{% if pricing.launch_active() %}
+{% if pricing.unlimited_intro_active() %}
+<div class="launch-banner" id="launch-banner" role="region" aria-label="72-hour unlimited pass offer">
+  <a class="launch-banner-text" href="/pricing/#annual-pass">72-Hour Offer: 1-Year Unlimited Permit Packets for ${{ pricing.unlimited_price() }} (goes to ${{ pricing.UNLIMITED_REGULAR }} {{ pricing.UNLIMITED_DEADLINE_LABEL }}) &middot; 30-Day Full Refund Guarantee &rarr;</a>
+  <button type="button" class="launch-banner-close" id="launch-banner-close" aria-label="Dismiss announcement banner">&times;</button>
+</div>
+{% elif pricing.launch_active() %}
 <div class="launch-banner" id="launch-banner" role="region" aria-label="Launch pricing">
   <a class="launch-banner-text" href="/pricing/">Launch pricing: complete permit packets {price:instant_packet} (regularly {regular:instant_packet}) through {launch_end}.{% if pricing.bonus_active() %} Black Friday–Cyber Monday: bonus credits on Pro packs.{% endif %}</a>
   <button type="button" class="launch-banner-close" id="launch-banner-close" aria-label="Dismiss launch pricing banner">&times;</button>

@@ -41,6 +41,14 @@
 </tbody></table></div>
 
 <div class="section-stack">
+  <section class="section-card pro-row pro-pricing-callout" id="annual-pass">
+    <div class="pro-pricing-copy">
+      <span class="pro-pill">{% if pricing.unlimited_intro_active() %}72-Hour Intro &middot; Goes to ${{ pricing.UNLIMITED_REGULAR }} {{ pricing.UNLIMITED_DEADLINE_LABEL }}{% else %}12-Month Unlimited Pass{% endif %}</span>
+      <h2>1-Year Unlimited Permit Packets &mdash; ${{ pricing.unlimited_price() }}</h2>
+      <p>Unlimited permit packet builds for 12 months&mdash;site plans, single-line diagrams, NEC 220 load calcs, panel schedules, labeled site photo sheets, and editable AutoCAD (.dwg + .dxf) files. <b>30-day full refund guarantee.</b></p>
+    </div>
+    <a class="btn-primary" href="/pro-credits/#annual-pass">Get 1-Year Pass (${{ pricing.unlimited_price() }}) <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </section>
   <section class="section-card pro-row pro-pricing-callout">
     <div class="pro-pricing-copy">
       <span class="pro-pill">Bulk Pro Pricing</span>

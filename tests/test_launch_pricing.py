@@ -55,7 +55,7 @@ def test_banner_gone_on_jan_1_2027(client, at):
 def test_banner_mentions_the_bonus_only_in_the_bonus_window(client, at):
     at(NOV_28)
     page = text_of(client.get("/"))
-    assert ("through Dec 31. Black Friday–Cyber Monday: bonus credits on Pro packs.") in page
+    assert "72-Hour Offer: 1-Year Unlimited Permit Packets for $399 (goes to $499 Mon, Dec 7 at 7 PM PT) · 30-Day Full Refund Guarantee" in page
 
 
 def test_banner_dismissal_is_stored_inside_try_catch():
@@ -198,3 +198,18 @@ def test_no_hardcoded_old_prices_in_the_source():
             if re.search(r"\$(39|89|169)\b", line):
                 bad.append((str(path.relative_to(root)), line.strip()))
     assert bad == [("permit_packets/templates/home.html", "<div><dt>Price</dt><dd>$39+</dd></div>")], bad
+
+
+def test_unlimited_pass_window_and_step_up(client, at):
+    during = datetime.datetime(2026, 12, 5, 12, 0, tzinfo=LA)
+    after = datetime.datetime(2026, 12, 8, 12, 0, tzinfo=LA)
+    assert pricing.unlimited_intro_active(during) is True
+    assert pricing.unlimited_price(during) == 399
+    assert pricing.unlimited_intro_active(after) is False
+    assert pricing.unlimited_price(after) == 499
+    at(during)
+    page_during = text_of(client.get("/pricing/"))
+    assert "1-Year Unlimited Permit Packets — $399" in page_during
+    at(after)
+    page_after = text_of(client.get("/pricing/"))
+    assert "1-Year Unlimited Permit Packets — $499" in page_after

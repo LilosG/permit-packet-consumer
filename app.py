@@ -1162,7 +1162,9 @@ def buy_pack(request: Request, body: dict[str, Any] = Body(...)) -> dict:
     try:
         url, provider_order_id = payments.create_checkout(
             "pack", record, record["amount_cents"], record["customer_email"],
-            f"{_base_url(request)}/pro-credits/?purchased=1", f"Permit Packets prepaid credits: {credits} Instant Permit Packets")
+            f"{_base_url(request)}/pro-credits/?purchased=1",
+            "Permit Packets: 1-Year Unlimited Permit Packet Pass" if pack == pricing.UNLIMITED_PACK
+            else f"Permit Packets prepaid credits: {credits} Instant Permit Packets")
     except payments.PaymentError as error:
         log.error("%s", error)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Checkout isn't available right now. Try again shortly.") from None
