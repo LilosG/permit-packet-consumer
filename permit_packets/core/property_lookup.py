@@ -482,8 +482,31 @@ def _mapbox_search(client: httpx.Client, text: str, token: str, area: Jurisdicti
     return [(c.text, c.key) for c in candidates]
 
 
+def _google_suggest(client: httpx.Client, text: str, api_key: str) -> list[str]:
+    response = client.post(
+        "https://places.googleapis.com/v1/places:autocomplete",
+        headers={
+            "X-Goog-Api-Key": api_key,
+            "Content-Type": "application/json",
+            "X-Goog-FieldMask": "suggestions.placePrediction.text.text",
+        },
+        json={"input": text, "includedRegionCodes": ["us"], "includedPrimaryTypes": ["street_address", "subpremise", "premise"]},
+        timeout=SUGGEST_TIMEOUT,
+    )
+    response.raise_for_status()
+    out: list[str] = []
+    for item in response.json().get("suggestions", []):
+        line = ((item.get("placePrediction") or {}).get("text") or {}).get("text", "").strip()
+        if line.endswith(", USA"):
+            line = line[:-5]
+        if line and line not in out:
+            out.append(line)
+    return out
+
+
 def _mapbox_suggest(client: httpx.Client, text: str, token: str, areas: Sequence[Jurisdiction] | None) -> list[str]:
-    searches = list(areas) if areas else [None]
+    has_city_or_zip = "," in text or bool(re.search(r"\b\d{5}\b", text))
+    searches = [None] if (has_city_or_zip or not areas) else list(areas)
     if len(searches) == 1:
         batches = [_mapbox_search(client, text, token, searches[0])]
     else:
@@ -513,10 +536,16 @@ def suggest_addresses(
     wanted, direction = _street_words(text)
     suggestions: list[str] = []
     searches = [text, text[leading.end():]] if leading else [text]
+    google_key = os.environ.get("GOOGLE_MAPS_API_KEY", "").strip()
     try:
-        if token:
+        if google_key:
+            try:
+                suggestions = _google_suggest(client, text, google_key)
+            except (httpx.HTTPError, ValueError):
+                suggestions = []
+        if not suggestions and token:
             suggestions = _mapbox_suggest(client, text, token, areas)
-        else:
+        elif not suggestions:
             for search in searches:
                 for feature in _photon_search(client, search):
                     properties = feature.get("properties", {})
