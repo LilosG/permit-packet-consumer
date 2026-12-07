@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 
 from permit_packets.core.layout import resolve_sheet, use_sheet
 from permit_packets.core.pdf_base import blank_sheet_needed, use_blank_area
-from permit_packets.core.property_plan import PropertyPlan
+from permit_packets.core.property_plan import PropertyPlan, SiteAnnotation, SiteDimension, SiteOverlay
 from permit_packets.core.site_photos import SITE_PHOTOS, with_photo_documents
 from permit_packets.core.schemas import JobRequestBase
 from permit_packets.jurisdictions import jurisdiction_by_key
@@ -41,6 +41,24 @@ def property_plan(request: JobRequestBase, route_between: tuple[str, str] | None
         buildings=plan.buildings, primary_building=plan.primary_building, lot=plan.lot,
         parcel_number=SAMPLE_PARCEL if request.sample_mode else plan.parcel_number,
         aerial_jpeg=aerial, credits=plan.credits,
+        overlays=[
+            SiteOverlay(
+                kind=o.kind,
+                points=list(o.points),
+                label=o.label,
+                closed=o.closed,
+                impervious=o.impervious,
+            )
+            for o in plan.overlays
+        ],
+        dimensions=[
+            SiteDimension(start=d.start, end=d.end, label=d.label, layer=d.layer)
+            for d in plan.dimensions
+        ],
+        annotations=[
+            SiteAnnotation(point=a.point, text=a.text, angle=a.angle)
+            for a in plan.annotations
+        ],
     )
 
 

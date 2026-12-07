@@ -46,6 +46,8 @@
   let lastWasSample = false;
 
   const emptyMarks = () => ({ points: {}, bends: [] });
+  const emptyStudio = () => ({ overlays: [], dimensions: [], annotations: [], draftPoly: [], dimStart: null });
+  let studio = emptyStudio();
   const modules = () => window.PermitJobTypes.modules;
   const typeModule = () => (current && modules()[current.key]) || {};
   const hasMarks = () => marks.bends.length > 0 || Object.keys(marks.points).length > 0;
@@ -68,8 +70,19 @@
 
   function renderTools() {
     const bend = '<button type="button" class="tool" data-tool="bend"><span class="dot" style="background:#566572">+</span>Add a bend in the route<span class="state" id="state-bend"></span></button>';
+    const cadTools = [
+      ['structure', '#0f766e', 'S', 'Draft structure (click vertices, click near start to close)'],
+      ['paving', '#475569', 'V', 'Draft paving / pad'],
+      ['parking', '#1d4ed8', 'K', 'Draft parking / stall area'],
+      ['setback', '#b45309', 'B', 'Draft setback line / zone'],
+      ['fence', '#64748b', 'F', 'Draft fence / barrier line'],
+      ['dimension', '#0f172a', 'D', 'Measure dimension (2 taps)'],
+      ['annotation', '#334155', 'T', 'Add text callout'],
+    ].map(([k, col, ltr, lbl]) =>
+      `<button type="button" class="tool" data-tool="${k}"><span class="dot" style="background:${col}">${ltr}</span>${lbl}<span class="state" id="state-${k}"></span></button>`
+    ).join('');
     $('#tools').innerHTML = current.markers.map((marker) =>
-      `<button type="button" class="tool" data-tool="${esc(marker.key)}"><span class="dot" style="background:${esc(marker.color)}">${esc(marker.letter)}</span>${esc(marker.prompt)}<span class="state" id="state-${esc(marker.key)}"></span></button>`).join('') + bend;
+      `<button type="button" class="tool" data-tool="${esc(marker.key)}"><span class="dot" style="background:${esc(marker.color)}">${esc(marker.letter)}</span>${esc(marker.prompt)}<span class="state" id="state-${esc(marker.key)}"></span></button>`).join('') + bend + cadTools;
     const names = current.markers.map((marker) => `the ${marker.key}`).join(', ');
     $('#overlay').setAttribute('aria-label', `Plan of the property. Tap to place ${names} and any bends.`);
     $('#tb-route-block').hidden = !current.route_between;
@@ -170,6 +183,47 @@
   function marker(point, fill, text) {
     return `<g transform="translate(${point[0]} ${point[1]})"><circle r="19" fill="${fill}" stroke="#fff" stroke-width="4"/><text text-anchor="middle" dy="7" font-size="20" font-weight="700" fill="#fff" font-family="IBM Plex Sans, sans-serif">${esc(text)}</text></g>`;
   }
+  function overlaysSvg() {
+    const styleMap = {
+      proposed_structure: { stroke: '#0f766e', fill: 'rgba(153,246,228,0.34)', dash: '' },
+      paving: { stroke: '#475569', fill: 'rgba(203,213,225,0.28)', dash: '' },
+      parking: { stroke: '#1d4ed8', fill: 'rgba(219,234,254,0.32)', dash: '' },
+      setback: { stroke: '#b45309', fill: 'none', dash: '10 6' },
+      fence: { stroke: '#64748b', fill: 'none', dash: '8 4 2 4' },
+    };
+    let out = '';
+    for (const ov of studio.overlays) {
+      if (!ov.points || ov.points.length < 2) continue;
+      const st = styleMap[ov.kind] || { stroke: '#15212c', fill: 'none', dash: '' };
+      const pts = ov.points.map((p) => p.join(',')).join(' ');
+      if (ov.closed && ov.points.length >= 3 && st.fill !== 'none') {
+        out += `<polygon points="${pts}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="3" stroke-dasharray="${st.dash}"/>`;
+      } else {
+        out += `<polyline points="${pts}" fill="none" stroke="${st.stroke}" stroke-width="3" stroke-dasharray="${st.dash}"/>`;
+      }
+      if (ov.label && ov.points.length >= 2) {
+        const cx = ov.points.reduce((a, b) => a + b[0], 0) / ov.points.length;
+        const cy = ov.points.reduce((a, b) => a + b[1], 0) / ov.points.length;
+        out += `<text x="${cx}" y="${cy}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(ov.label)}</text>`;
+      }
+    }
+    if (studio.draftPoly.length) {
+      out += `<polyline points="${studio.draftPoly.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#0f766e" stroke-width="3" stroke-dasharray="6 4"/>`;
+      for (const pt of studio.draftPoly) {
+        out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="6" fill="#0f766e" stroke="#fff" stroke-width="2"/>`;
+      }
+    }
+    for (const d of studio.dimensions) {
+      out += `<line x1="${d.start[0]}" y1="${d.start[1]}" x2="${d.end[0]}" y2="${d.end[1]}" stroke="#0f172a" stroke-width="3"/>`;
+      const mx = (d.start[0] + d.end[0]) / 2, my = (d.start[1] + d.end[1]) / 2 - 8;
+      out += `<text x="${mx}" y="${my}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(d.label || '')}</text>`;
+    }
+    for (const a of studio.annotations) {
+      out += `<text x="${a.point[0]}" y="${a.point[1]}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(a.text)}</text>`;
+    }
+    return out;
+  }
+
   function drawPlan() {
     /* The photo shows the buildings, and outline data can sit a few feet off. */
     let svg = aerial ? '' : property.buildings.map((building, index) =>
@@ -188,11 +242,20 @@
     current.markers.forEach((spot) => {
       if (marks.points[spot.key]) svg += marker(marks.points[spot.key], spot.color, spot.letter);
     });
+    svg += overlaysSvg();
     $('#overlay').innerHTML = svg;
 
     $$('.tool').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.tool === tool)));
     current.markers.forEach((spot) => { $(`#state-${spot.key}`).textContent = marks.points[spot.key] ? 'Placed' : ''; });
     $('#state-bend').textContent = marks.bends.length ? String(marks.bends.length) : '';
+    ['structure', 'paving', 'parking', 'setback', 'fence'].forEach((k) => {
+      const kind = k === 'structure' ? 'proposed_structure' : k;
+      const cnt = studio.overlays.filter((o) => o.kind === kind).length;
+      const el = $(`#state-${k}`);
+      if (el) el.textContent = cnt ? String(cnt) : '';
+    });
+    if ($('#state-dimension')) $('#state-dimension').textContent = studio.dimensions.length ? String(studio.dimensions.length) : '';
+    if ($('#state-annotation')) $('#state-annotation').textContent = studio.annotations.length ? String(studio.annotations.length) : '';
     const feet = measuredFt();
     $('#tb-route').textContent = feet === null ? 'Not marked yet' : `${feet} ft`;
     $('#to-job').disabled = !current.markers.every((spot) => marks.points[spot.key]);
@@ -213,6 +276,35 @@
     ];
     if (picking) { setPicking(false); changeView({ tap: point }); return; }
     if (tool === 'bend') marks.bends.push(point);
+    else if (['structure', 'paving', 'parking', 'setback', 'fence'].includes(tool)) {
+      const kind = tool === 'structure' ? 'proposed_structure' : tool;
+      const closedKind = kind !== 'fence';
+      const firstPt = studio.draftPoly[0];
+      if (closedKind && studio.draftPoly.length >= 3 && firstPt && Math.hypot(point[0] - firstPt[0], point[1] - firstPt[1]) < 24) {
+        const lbl = window.prompt('Label for this shape (optional):', kind.replace('_', ' ').toUpperCase()) ?? '';
+        studio.overlays.push({ kind, points: [...studio.draftPoly], label: lbl.trim(), closed: true, impervious: kind !== 'setback' && kind !== 'fence' });
+        studio.draftPoly = [];
+      } else {
+        studio.draftPoly.push(point);
+        if (!closedKind && studio.draftPoly.length >= 2) {
+          const lbl = window.prompt('Fence / barrier label (optional):', 'FENCE') ?? 'FENCE';
+          studio.overlays.push({ kind, points: [...studio.draftPoly], label: lbl.trim(), closed: false, impervious: false });
+          studio.draftPoly = [];
+        }
+      }
+    } else if (tool === 'dimension') {
+      if (!studio.dimStart) {
+        studio.dimStart = point;
+      } else {
+        const ft = property ? (Math.hypot(point[0] - studio.dimStart[0], point[1] - studio.dimStart[1]) * property.view.feet_per_unit).toFixed(1) : '';
+        const lbl = window.prompt('Dimension label:', ft ? `${ft.replace(/\.0$/, '')}'` : '') ?? '';
+        studio.dimensions.push({ start: studio.dimStart, end: point, label: lbl.trim(), layer: 'C-ANNO-DIMS' });
+        studio.dimStart = null;
+      }
+    } else if (tool === 'annotation') {
+      const txt = (window.prompt('Callout text:', 'PROPOSED CONDUIT') || '').trim();
+      if (txt) studio.annotations.push({ point, text: txt, angle: 0 });
+    }
     else { marks.points[tool] = point; tool = nextTool(tool); }
     drawPlan();
   });
@@ -231,7 +323,7 @@
     }
     drawPlan();
   });
-  $('#clear').addEventListener('click', () => { marks = emptyMarks(); tool = firstTool(); drawPlan(); });
+  $('#clear').addEventListener('click', () => { marks = emptyMarks(); studio = emptyStudio(); tool = firstTool(); drawPlan(); });
 
   async function loadAerial(found) {
     const status = $('#aerial-status');

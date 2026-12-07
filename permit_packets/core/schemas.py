@@ -29,6 +29,28 @@ class HomeLoadsRequest(BaseModel):
     cooling_va: int = Field(default=0, ge=0, le=MAX_VA)
 
 
+
+
+class SiteOverlayRequest(BaseModel):
+    kind: Literal["proposed_structure", "paving", "setback", "parking", "fence"]
+    points: list[PlanPoint] = Field(min_length=2, max_length=200)
+    label: str = Field(default="", max_length=80)
+    closed: bool = True
+    impervious: bool = False
+
+
+class SiteDimensionRequest(BaseModel):
+    start: PlanPoint
+    end: PlanPoint
+    label: str = Field(default="", max_length=60)
+    layer: str = Field(default="C-ANNO-DIMS", max_length=32)
+
+
+class SiteAnnotationRequest(BaseModel):
+    point: PlanPoint
+    text: str = Field(min_length=1, max_length=100)
+    angle: float = Field(default=0.0, ge=-360.0, le=360.0)
+
 class PropertyPlanRequest(BaseModel):
     scale_ft_per_in: int = Field(gt=0, le=200)
     markers: dict[str, PlanPoint] = Field(max_length=8)
@@ -39,6 +61,9 @@ class PropertyPlanRequest(BaseModel):
     parcel_number: str = Field(default="", max_length=40)
     aerial_base64: str | None = Field(default=None, max_length=MAX_AERIAL_BASE64)
     credits: list[str] = Field(default_factory=list, max_length=6)
+    overlays: list[SiteOverlayRequest] = Field(default_factory=list, max_length=50)
+    dimensions: list[SiteDimensionRequest] = Field(default_factory=list, max_length=50)
+    annotations: list[SiteAnnotationRequest] = Field(default_factory=list, max_length=50)
 
     def aerial_bytes(self) -> bytes | None:
         if not self.aerial_base64:

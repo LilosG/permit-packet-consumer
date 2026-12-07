@@ -169,6 +169,43 @@ class Edge:
     length_ft: int
 
 
+
+
+@dataclass(frozen=True)
+class SiteOverlay:
+    """User-drafted vector shape in PlanView units (0..1000)."""
+    kind: str  # "proposed_structure" | "paving" | "setback" | "parking" | "fence"
+    points: list[Point]
+    label: str = ""
+    closed: bool = True
+    impervious: bool = False
+
+
+@dataclass(frozen=True)
+class SiteDimension:
+    """User-placed aligned dimension between two points in PlanView units."""
+    start: Point
+    end: Point
+    label: str = ""
+    layer: str = "C-ANNO-DIMS"
+
+
+@dataclass(frozen=True)
+class SiteAnnotation:
+    """User-placed text callout in PlanView units."""
+    point: Point
+    text: str
+    angle: float = 0.0
+
+
+def polygon_area_sqft(points: list[Point], feet_per_unit: float) -> int:
+    """Shoelace area of a polygon in PlanView units, returned in square feet."""
+    if len(points) < 3:
+        return 0
+    ring = points + [points[0]]
+    units = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:]))) / 2
+    return round(units * feet_per_unit ** 2)
+
 @dataclass(frozen=True)
 class PropertyPlan:
     scale_ft_per_in: int
@@ -181,6 +218,9 @@ class PropertyPlan:
     parcel_number: str = ""
     aerial_jpeg: bytes | None = None
     credits: list[str] = field(default_factory=list)
+    overlays: list[SiteOverlay] = field(default_factory=list)
+    dimensions: list[SiteDimension] = field(default_factory=list)
+    annotations: list[SiteAnnotation] = field(default_factory=list)
 
     @property
     def feet_per_unit(self) -> float:
@@ -223,3 +263,41 @@ class PropertyPlan:
         ring = self.lot + [self.lot[0]]
         nearest = min(distance_to_segment(point, a, b) for a, b in zip(ring, ring[1:]))
         return round(nearest * self.feet_per_unit)
+
+
+    @property
+    def existing_building_area_sqft(self) -> int:
+        if self.primary_building is not None and 0 <= self.primary_building < len(self.buildings):
+            return polygon_area_sqft(self.buildings[self.primary_building], self.feet_per_unit)
+        return sum(polygon_area_sqft(b, self.feet_per_unit) for b in self.buildings)
+
+    @property
+    def proposed_structure_area_sqft(self) -> int:
+        return sum(
+            polygon_area_sqft(o.points, self.feet_per_unit)
+            for o in self.overlays
+            if o.closed and o.kind == "proposed_structure"
+        )
+
+    @property
+    def proposed_paving_area_sqft(self) -> int:
+        return sum(
+            polygon_area_sqft(o.points, self.feet_per_unit)
+            for o in self.overlays
+            if o.closed and o.kind in ("paving", "parking")
+        )
+
+    @property
+    def total_impervious_sqft(self) -> int:
+        overlay_imp = sum(
+            polygon_area_sqft(o.points, self.feet_per_unit)
+            for o in self.overlays
+            if o.closed and (o.impervious or o.kind in ("proposed_structure", "paving", "parking"))
+        )
+        return self.existing_building_area_sqft + overlay_imp
+
+    @property
+    def impervious_coverage_pct(self) -> float | None:
+        if not self.lot_area_sqft or self.lot_area_sqft <= 0:
+            return None
+        return round((self.total_impervious_sqft / self.lot_area_sqft) * 100.0, 1)

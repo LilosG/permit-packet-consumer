@@ -255,6 +255,76 @@ class AerialSitePlan(Flowable):
         c.drawString(bx + 8, by + 25, label)
         self.placed.append((bx, by, bx + box_w, by + 36))
 
+    def _draw_custom_overlays(self) -> None:
+        from permit_packets.core.cad import cad_dimension, cad_layer
+        from permit_packets.core.property_plan import polygon_area_sqft
+
+        c = self.canv
+        plan = self.plan
+        layer_styles = {
+            "setback": ("C-PROP-SETB", colors.HexColor("#b45309"), None, 1.1, [6, 3]),
+            "paving": ("C-PVMT-PROP", colors.HexColor("#475569"), colors.HexColor("#cbd5e1"), 1.0, None),
+            "parking": ("C-PKNG-STRP", colors.HexColor("#1d4ed8"), colors.HexColor("#dbeafe"), 0.9, None),
+            "proposed_structure": ("A-BLDG-PROP", colors.HexColor("#0f766e"), colors.HexColor("#99f6e4"), 1.8, None),
+            "fence": ("C-SITE-FENC", colors.HexColor("#64748b"), None, 1.1, [4, 2, 1, 2]),
+        }
+
+        for overlay in plan.overlays:
+            if len(overlay.points) < 2:
+                continue
+            layer_name, stroke, fill, width, dash = layer_styles.get(
+                overlay.kind, ("C-SITE-MISC", INK, None, 1.0, None)
+            )
+            if overlay.closed and fill is not None and len(overlay.points) >= 3:
+                with cad_unrecorded(c):
+                    c.setFillColor(fill)
+                    c.setFillAlpha(0.32 if overlay.kind == "proposed_structure" else 0.22)
+                    c.drawPath(self._path(overlay.points, close=True), stroke=0, fill=1)
+                    c.setFillAlpha(1)
+            cad_layer(c, layer_name)
+            c.setStrokeColor(stroke)
+            c.setLineWidth(width)
+            if dash:
+                c.setDash(dash)
+            self._polyline(overlay.points, close=overlay.closed and len(overlay.points) >= 3)
+            c.setDash()
+            if overlay.label and len(overlay.points) >= 3:
+                cx, cy = self._xy(centroid(overlay.points))
+                tag = overlay.label
+                if overlay.kind == "proposed_structure" and overlay.closed:
+                    sqft = polygon_area_sqft(overlay.points, plan.feet_per_unit)
+                    if sqft > 0:
+                        tag = f"{overlay.label} ({sqft:,} sf)"
+                self._along(cx, cy, 0, tag, bold=(overlay.kind == "proposed_structure"))
+            cad_layer(c, None)
+
+        for dim in plan.dimensions:
+            (sx, sy), (ex, ey) = self._xy(dim.start), self._xy(dim.end)
+            if math.dist((sx, sy), (ex, ey)) < 4:
+                continue
+            feet = round(math.dist(dim.start, dim.end) * plan.feet_per_unit, 1)
+            text = dim.label or (f"{int(feet)}'" if feet == int(feet) else f"{feet:.1f}'")
+            cad_dimension(c, (sx, sy), (ex, ey), offset=5.0, layer=dim.layer or "C-ANNO-DIMS")
+            with cad_unrecorded(c):
+                c.setStrokeColor(colors.HexColor("#0f172a"))
+                c.setLineWidth(0.9)
+                c.line(sx, sy, ex, ey)
+                angle = math.degrees(math.atan2(ey - sy, ex - sx))
+                self._along((sx + ex) / 2, (sy + ey) / 2 + 5, angle, text, bold=True)
+
+        for note in plan.annotations:
+            nx, ny = self._xy(note.point)
+            cad_layer(c, "C-ANNO-TEXT")
+            c.saveState()
+            c.translate(nx, ny)
+            if note.angle:
+                c.rotate(note.angle)
+            c.setFont("Helvetica-Bold", LABEL_SIZE)
+            c.setFillColor(INK)
+            c.drawCentredString(0, 0, note.text)
+            c.restoreState()
+            cad_layer(c, None)
+
     def draw(self) -> None:
         from permit_packets.core.cad import cad_dimension, cad_layer, cad_site, cad_site_end
 
@@ -311,6 +381,8 @@ class AerialSitePlan(Flowable):
             self._polyline(plan.lot, close=True)
             c.setDash()
             cad_layer(c, None)
+
+        self._draw_custom_overlays()
 
         points = plan.route_points
         if points:
@@ -405,6 +477,28 @@ def site_plan_page(
     sheet = current_sheet()
     side, ft_per_in = plan_print(plan, sheet)
     printed_on = " on the 22 x 34 in sheet" if print_magnification(sheet) != 1 else ""
+    if plan.overlays:
+        extra_measures: list[str] = []
+        if plan.proposed_structure_area_sqft:
+            extra_measures.append(f"Proposed structures: {plan.proposed_structure_area_sqft:,} sq ft")
+        if plan.proposed_paving_area_sqft:
+            extra_measures.append(f"Proposed paving/parking: {plan.proposed_paving_area_sqft:,} sq ft")
+        if plan.impervious_coverage_pct is not None:
+            extra_measures.append(
+                f"Total impervious coverage: {plan.total_impervious_sqft:,} sq ft ({plan.impervious_coverage_pct:.1f}% of lot)"
+            )
+        measures = [*measures, *extra_measures]
+        kinds = {o.kind for o in plan.overlays}
+        extra_legend: list[str] = []
+        if "proposed_structure" in kinds:
+            extra_legend.append("Teal outline: proposed structure (A-BLDG-PROP)")
+        if "setback" in kinds:
+            extra_legend.append("Amber dashed: setback envelope (C-PROP-SETB)")
+        if "paving" in kinds:
+            extra_legend.append("Slate fill: proposed paving (C-PVMT-PROP)")
+        if "parking" in kinds:
+            extra_legend.append("Blue fill: parking layout (C-PKNG-STRP)")
+        legend = [*legend, *extra_legend]
     measures = [*measures, f"Scale {scale_text(ft_per_in)}{printed_on} when printed at 100%",
                 "Not a survey. Field verify all dimensions."]
     credit = _p(". ".join(credit.rstrip(".") for credit in plan.credits) + ".", CREDIT)

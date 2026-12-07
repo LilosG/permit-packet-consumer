@@ -30,6 +30,12 @@ SHEET_SLUGS: dict[str, str] = {
 
 LAYERS: dict[str, int] = {
     "C-PROP-LINE": 3,
+    "C-PROP-SETB": 30,
+    "A-BLDG-PROP": 2,
+    "C-PVMT-PROP": 8,
+    "C-PKNG-STRP": 5,
+    "C-SITE-FENC": 7,
+    "C-SITE-MISC": 7,
     "C-ANNO-DIMS": 3,
     "A-BLDG-OTLN": 8,
     "E-POWR-WIRE": 30,
