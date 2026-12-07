@@ -1924,38 +1924,124 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
   .pro-pricing-callout > .btn-primary { width: 100%; }
 }
 
-/* Full-width studio workspace on /start/ */
+/* Full-width single-screen 3-column studio workspace on /start/ */
 .workspace-band .wrap {
-  max-width: min(1680px, 98vw);
-  padding-left: clamp(12px, 1.5vw, 28px);
-  padding-right: clamp(12px, 1.5vw, 28px);
+  max-width: min(1760px, 98.5vw);
+  padding-left: clamp(10px, 1.2vw, 22px);
+  padding-right: clamp(10px, 1.2vw, 22px);
 }
 .workspace-band .studio {
   max-width: none;
-  margin-top: 20px;
+  margin-top: 14px;
 }
 .workspace-band .sheet {
-  padding: clamp(18px, 2vw, 28px);
+  padding: clamp(14px, 1.5vw, 22px);
 }
-.workspace-band .drawing {
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 0;
-  align-items: stretch;
+.workspace-band .drawing.studio-three-col {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr) 268px;
+  height: clamp(500px, calc(100vh - 175px), 740px);
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
 }
-.workspace-band .stage {
+.studio-tools-rail {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-right: 1px solid var(--line);
+  background: #f8fafc;
+  overflow-y: auto;
+}
+.studio-tools-rail .rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.studio-tools-rail .rail-head .small-actions {
+  margin-top: 0;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.studio-tools-rail .tool-help {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.studio-tools-rail .tools {
+  gap: 6px;
+}
+.studio-tools-rail .tool {
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.studio-tools-rail .tool .dot {
+  width: 21px;
+  height: 21px;
+  font-size: 11px;
+  line-height: 21px;
+}
+.workspace-band .drawing.studio-three-col .stage {
+  position: relative;
   aspect-ratio: auto;
-  min-height: clamp(540px, 68vh, 860px);
   width: 100%;
   height: 100%;
+  min-height: 0;
+  background: #0f172a;
 }
-@media (max-width: 960px) {
-  .workspace-band .drawing {
+.workspace-band .drawing.studio-three-col .stage img {
+  object-fit: cover;
+  object-position: center;
+}
+.workspace-band .drawing.studio-three-col .titleblock {
+  overflow-y: auto;
+  background: #fff;
+}
+.workspace-band .drawing.studio-three-col .titleblock > div {
+  padding: 12px 14px;
+}
+.workspace-band .drawing.studio-three-col .tb-big {
+  font-size: 26px;
+}
+.layer-toggles {
+  display: grid;
+  gap: 7px;
+}
+.layer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.layer-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.studio-actions {
+  margin-top: 14px;
+  justify-content: flex-end;
+}
+@media (max-width: 1080px) {
+  .workspace-band .drawing.studio-three-col {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
   }
-  .workspace-band .stage {
-    min-height: 420px;
+  .workspace-band .drawing.studio-three-col .stage {
+    height: 460px;
   }
-  .workspace-band .titleblock {
+  .studio-tools-rail {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .workspace-band .drawing.studio-three-col .titleblock {
     border-left: 0;
     border-top: 1px solid var(--line);
   }

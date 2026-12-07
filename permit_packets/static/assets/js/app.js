@@ -71,7 +71,7 @@
   function renderTools() {
     const bend = '<button type="button" class="tool" data-tool="bend"><span class="dot" style="background:#566572">+</span>Add a bend in the route<span class="state" id="state-bend"></span></button>';
     const cadTools = [
-      ['structure', '#0f766e', 'S', 'Draft structure (click vertices, click near start to close)'],
+      ['structure', '#0f766e', 'S', 'Draft structure (click vertices)'],
       ['paving', '#475569', 'V', 'Draft paving / pad'],
       ['parking', '#1d4ed8', 'K', 'Draft parking / stall area'],
       ['setback', '#b45309', 'B', 'Draft setback line / zone'],
@@ -225,9 +225,14 @@
   }
 
   function drawPlan() {
-    let svg = property.buildings.map((building, index) => {
+    const showAerial = !$('#layer-aerial') || $('#layer-aerial').checked;
+    const showLot = !$('#layer-lot') || $('#layer-lot').checked;
+    const showBldg = !$('#layer-bldg') || $('#layer-bldg').checked;
+    $('#aerial').hidden = !(aerial && showAerial);
+
+    let svg = showBldg ? property.buildings.map((building, index) => {
       const primary = index === property.primary_building;
-      if (aerial) {
+      if (aerial && showAerial) {
         if (!primary) return '';
         return poly(building, 'fill="rgba(59,130,246,.12)" stroke="#2563eb" stroke-width="2.5"');
       }
@@ -235,10 +240,10 @@
         building,
         `fill="${primary ? 'rgba(255,255,255,.14)' : 'none'}" stroke="#15212c" stroke-width="${primary ? 4 : 2}"`
       );
-    }).join('');
-    if (property.lot.length) {
-      svg += poly(property.lot, 'fill="none" stroke="#15212c" stroke-width="7"');
-      svg += poly(property.lot, 'fill="none" stroke="#ffd84d" stroke-width="3.5" stroke-dasharray="16 9"');
+    }).join('') : '';
+    if (showLot && property.lot.length) {
+      svg += poly(property.lot, 'fill="none" stroke="#15212c" stroke-width="6"');
+      svg += poly(property.lot, 'fill="none" stroke="#ffd84d" stroke-width="3" stroke-dasharray="14 8"');
     }
     const route = routePoints();
     if (route.length) {
@@ -276,12 +281,32 @@
     return later || 'bend';
   }
 
-  $('#overlay').addEventListener('click', (event) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const point = [
+  function svgPlanPoint(svgEl, event) {
+    const ctm = svgEl.getScreenCTM && svgEl.getScreenCTM();
+    if (ctm) {
+      const pt = svgEl.createSVGPoint();
+      pt.x = event.clientX;
+      pt.y = event.clientY;
+      const mapped = pt.matrixTransform(ctm.inverse());
+      return [
+        Math.max(0, Math.min(1000, Math.round(mapped.x))),
+        Math.max(0, Math.min(1000, Math.round(mapped.y))),
+      ];
+    }
+    const box = svgEl.getBoundingClientRect();
+    return [
       Math.round((event.clientX - box.left) / box.width * 1000),
       Math.round((event.clientY - box.top) / box.height * 1000),
     ];
+  }
+
+  ['#layer-aerial', '#layer-lot', '#layer-bldg'].forEach((sel) => {
+    const el = $(sel);
+    if (el) el.addEventListener('change', () => { if (property) drawPlan(); });
+  });
+
+  $('#overlay').addEventListener('click', (event) => {
+    const point = svgPlanPoint(event.currentTarget, event);
     if (picking) { setPicking(false); changeView({ tap: point }); return; }
     if (tool === 'bend') marks.bends.push(point);
     else if (['structure', 'paving', 'parking', 'setback', 'fence'].includes(tool)) {

@@ -41,10 +41,18 @@
     <p class="small-actions"><button type="button" class="link" id="use-sample">Try with a sample address</button></p>
 
     <div id="site" hidden>
-      <div class="drawing">
+      <div class="drawing studio-three-col">
+        <aside class="studio-tools-rail" aria-label="Drafting tools">
+          <div class="rail-head">
+            <span class="tb-label">TOOLS</span>
+            <div class="small-actions"><button type="button" class="link" id="undo">Undo</button><button type="button" class="link" id="clear">Start over</button></div>
+          </div>
+          <p class="tb-label tool-help">Select a tool, then click the plan.</p>
+          <div class="tools" id="tools"></div>
+        </aside>
         <div class="stage" id="stage">
           <img id="aerial" alt="Aerial photo of the property" hidden>
-          <svg id="overlay" viewBox="0 0 1000 1000" role="application" aria-label="Plan of the property. Tap to place the panel, the equipment and any bends."></svg>
+          <svg id="overlay" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" role="application" aria-label="Plan of the property. Tap to place the panel, the equipment and any bends."></svg>
           <span class="loading" id="aerial-status" role="status"></span>
           <div class="zoom"><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button></div>
           <div class="pick-note" id="pick-note" hidden>Zoom out if you need to, then tap the right house.</div>
@@ -52,15 +60,16 @@
         <div class="titleblock">
           <div><span class="tb-label">Property</span><div class="tb-value" id="tb-address"></div><div class="tb-label" id="tb-parcel"></div><div class="located" id="tb-located"></div><button type="button" class="link" id="wrong-house">Wrong house? Tap the right one</button></div>
           <div><span class="tb-label">Jurisdiction</span><div class="tb-value" id="tb-city"></div><a class="checklist-link" id="tb-checklist" target="_blank" rel="noopener" hidden></a><div class="tb-label" id="tb-checklist-note"></div></div>
-          <div>
-            <p class="tb-label tool-help">Tap a button, then tap the map to drop the pin.</p>
-            <div class="tools" id="tools"></div>
-            <div class="small-actions"><button type="button" class="link" id="undo">Undo</button><button type="button" class="link" id="clear">Start over</button></div>
+          <div class="layer-toggles">
+            <span class="tb-label">Layer Visibility</span>
+            <label class="layer-toggle"><input type="checkbox" id="layer-aerial" checked><span>Aerial Imagery</span></label>
+            <label class="layer-toggle"><input type="checkbox" id="layer-lot" checked><span>Property Boundary</span></label>
+            <label class="layer-toggle"><input type="checkbox" id="layer-bldg" checked><span>Building Footprint</span></label>
           </div>
           <div id="tb-route-block"><span class="tb-label">Measured wire run</span><div class="tb-big" id="tb-route">Not marked yet</div><div class="tb-label" id="tb-scale"></div></div>
         </div>
       </div>
-      <div class="actions"><button type="button" id="to-job" disabled>Continue to details</button></div>
+      <div class="actions studio-actions"><button type="button" id="to-job" disabled>Continue to details</button></div>
     </div>
   </section>
 

@@ -277,6 +277,21 @@ def look_up_property(payload: LookupRequest) -> dict:
         found = find_property(payload.address)
     except AddressNotFound as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
+    target_scale = 40
+    if found.jurisdiction.max_plan_scale_ft_per_in:
+        target_scale = min(target_scale, found.jurisdiction.max_plan_scale_ft_per_in)
+    if found.view.scale_ft_per_in < target_scale:
+        found = property_at(
+            address=found.address,
+            city=found.city,
+            state=found.state,
+            county_fips=found.county_fips,
+            house_number=found.house_number,
+            point=found.anchor,
+            located_by=found.located_by,
+            scale=target_scale,
+            center=(found.view.latitude, found.view.longitude),
+        )
     return _property_json(found, job_type)
 
 
