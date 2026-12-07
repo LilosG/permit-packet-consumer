@@ -47,7 +47,7 @@
 
   const emptyMarks = () => ({ points: {}, bends: [] });
   const emptyStudio = () => ({ overlays: [], dimensions: [], annotations: [], draftPoly: [], dimStart: null });
-  let studio = emptyStudio();
+  let cadStudio = emptyStudio();
   const modules = () => window.PermitJobTypes.modules;
   const typeModule = () => (current && modules()[current.key]) || {};
   const hasMarks = () => marks.bends.length > 0 || Object.keys(marks.points).length > 0;
@@ -192,7 +192,7 @@
       fence: { stroke: '#64748b', fill: 'none', dash: '8 4 2 4' },
     };
     let out = '';
-    for (const ov of studio.overlays) {
+    for (const ov of cadStudio.overlays) {
       if (!ov.points || ov.points.length < 2) continue;
       const st = styleMap[ov.kind] || { stroke: '#15212c', fill: 'none', dash: '' };
       const pts = ov.points.map((p) => p.join(',')).join(' ');
@@ -207,18 +207,18 @@
         out += `<text x="${cx}" y="${cy}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(ov.label)}</text>`;
       }
     }
-    if (studio.draftPoly.length) {
-      out += `<polyline points="${studio.draftPoly.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#0f766e" stroke-width="3" stroke-dasharray="6 4"/>`;
-      for (const pt of studio.draftPoly) {
+    if (cadStudio.draftPoly.length) {
+      out += `<polyline points="${cadStudio.draftPoly.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#0f766e" stroke-width="3" stroke-dasharray="6 4"/>`;
+      for (const pt of cadStudio.draftPoly) {
         out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="6" fill="#0f766e" stroke="#fff" stroke-width="2"/>`;
       }
     }
-    for (const d of studio.dimensions) {
+    for (const d of cadStudio.dimensions) {
       out += `<line x1="${d.start[0]}" y1="${d.start[1]}" x2="${d.end[0]}" y2="${d.end[1]}" stroke="#0f172a" stroke-width="3"/>`;
       const mx = (d.start[0] + d.end[0]) / 2, my = (d.start[1] + d.end[1]) / 2 - 8;
       out += `<text x="${mx}" y="${my}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(d.label || '')}</text>`;
     }
-    for (const a of studio.annotations) {
+    for (const a of cadStudio.annotations) {
       out += `<text x="${a.point[0]}" y="${a.point[1]}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(a.text)}</text>`;
     }
     return out;
@@ -250,12 +250,12 @@
     $('#state-bend').textContent = marks.bends.length ? String(marks.bends.length) : '';
     ['structure', 'paving', 'parking', 'setback', 'fence'].forEach((k) => {
       const kind = k === 'structure' ? 'proposed_structure' : k;
-      const cnt = studio.overlays.filter((o) => o.kind === kind).length;
+      const cnt = cadStudio.overlays.filter((o) => o.kind === kind).length;
       const el = $(`#state-${k}`);
       if (el) el.textContent = cnt ? String(cnt) : '';
     });
-    if ($('#state-dimension')) $('#state-dimension').textContent = studio.dimensions.length ? String(studio.dimensions.length) : '';
-    if ($('#state-annotation')) $('#state-annotation').textContent = studio.annotations.length ? String(studio.annotations.length) : '';
+    if ($('#state-dimension')) $('#state-dimension').textContent = cadStudio.dimensions.length ? String(cadStudio.dimensions.length) : '';
+    if ($('#state-annotation')) $('#state-annotation').textContent = cadStudio.annotations.length ? String(cadStudio.annotations.length) : '';
     const feet = measuredFt();
     $('#tb-route').textContent = feet === null ? 'Not marked yet' : `${feet} ft`;
     $('#to-job').disabled = !current.markers.every((spot) => marks.points[spot.key]);
@@ -279,31 +279,31 @@
     else if (['structure', 'paving', 'parking', 'setback', 'fence'].includes(tool)) {
       const kind = tool === 'structure' ? 'proposed_structure' : tool;
       const closedKind = kind !== 'fence';
-      const firstPt = studio.draftPoly[0];
-      if (closedKind && studio.draftPoly.length >= 3 && firstPt && Math.hypot(point[0] - firstPt[0], point[1] - firstPt[1]) < 24) {
+      const firstPt = cadStudio.draftPoly[0];
+      if (closedKind && cadStudio.draftPoly.length >= 3 && firstPt && Math.hypot(point[0] - firstPt[0], point[1] - firstPt[1]) < 24) {
         const lbl = window.prompt('Label for this shape (optional):', kind.replace('_', ' ').toUpperCase()) ?? '';
-        studio.overlays.push({ kind, points: [...studio.draftPoly], label: lbl.trim(), closed: true, impervious: kind !== 'setback' && kind !== 'fence' });
-        studio.draftPoly = [];
+        cadStudio.overlays.push({ kind, points: [...cadStudio.draftPoly], label: lbl.trim(), closed: true, impervious: kind !== 'setback' && kind !== 'fence' });
+        cadStudio.draftPoly = [];
       } else {
-        studio.draftPoly.push(point);
-        if (!closedKind && studio.draftPoly.length >= 2) {
+        cadStudio.draftPoly.push(point);
+        if (!closedKind && cadStudio.draftPoly.length >= 2) {
           const lbl = window.prompt('Fence / barrier label (optional):', 'FENCE') ?? 'FENCE';
-          studio.overlays.push({ kind, points: [...studio.draftPoly], label: lbl.trim(), closed: false, impervious: false });
-          studio.draftPoly = [];
+          cadStudio.overlays.push({ kind, points: [...cadStudio.draftPoly], label: lbl.trim(), closed: false, impervious: false });
+          cadStudio.draftPoly = [];
         }
       }
     } else if (tool === 'dimension') {
-      if (!studio.dimStart) {
-        studio.dimStart = point;
+      if (!cadStudio.dimStart) {
+        cadStudio.dimStart = point;
       } else {
-        const ft = property ? (Math.hypot(point[0] - studio.dimStart[0], point[1] - studio.dimStart[1]) * property.view.feet_per_unit).toFixed(1) : '';
+        const ft = property ? (Math.hypot(point[0] - cadStudio.dimStart[0], point[1] - cadStudio.dimStart[1]) * property.view.feet_per_unit).toFixed(1) : '';
         const lbl = window.prompt('Dimension label:', ft ? `${ft.replace(/\.0$/, '')}'` : '') ?? '';
-        studio.dimensions.push({ start: studio.dimStart, end: point, label: lbl.trim(), layer: 'C-ANNO-DIMS' });
-        studio.dimStart = null;
+        cadStudio.dimensions.push({ start: cadStudio.dimStart, end: point, label: lbl.trim(), layer: 'C-ANNO-DIMS' });
+        cadStudio.dimStart = null;
       }
     } else if (tool === 'annotation') {
       const txt = (window.prompt('Callout text:', 'PROPOSED CONDUIT') || '').trim();
-      if (txt) studio.annotations.push({ point, text: txt, angle: 0 });
+      if (txt) cadStudio.annotations.push({ point, text: txt, angle: 0 });
     }
     else { marks.points[tool] = point; tool = nextTool(tool); }
     drawPlan();
@@ -323,7 +323,7 @@
     }
     drawPlan();
   });
-  $('#clear').addEventListener('click', () => { marks = emptyMarks(); studio = emptyStudio(); tool = firstTool(); drawPlan(); });
+  $('#clear').addEventListener('click', () => { marks = emptyMarks(); cadStudio = emptyStudio(); tool = firstTool(); drawPlan(); });
 
   async function loadAerial(found) {
     const status = $('#aerial-status');
@@ -727,6 +727,9 @@
         buildings: property.buildings, primary_building: property.primary_building, lot: property.lot,
         parcel_number: property.parcel_number, aerial_base64: aerial,
         credits: [...property.credits.filter((credit) => !aerial || !credit.startsWith('Building')), ...(aerialCredit ? [aerialCredit] : [])],
+        overlays: cadStudio.overlays,
+        dimensions: cadStudio.dimensions,
+        annotations: cadStudio.annotations,
       },
     };
   }

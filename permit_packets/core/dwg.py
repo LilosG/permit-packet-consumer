@@ -273,27 +273,36 @@ def convert_dxf_map(dxf_map: Mapping[str, bytes], bucket: storage.Storage) -> di
         return results
 
 
-def augment_cad_zip(cad_zip: bytes, bucket: storage.Storage | None) -> tuple[bytes, list[str]]:
-    """Return (zip_bytes, formats) adding native .dwg files alongside .dxf when APS + storage are active.
-
-    If APS is unconfigured, storage is unavailable, or APS fails, returns the original DXF-only zip
-    with formats=["dxf"] so paid packet delivery is never blocked.
-    """
-    if not configured() or bucket is None:
-        return cad_zip, ["dxf"]
+def augment_cad_zip_detailed(cad_zip: bytes, bucket: storage.Storage | None) -> tuple[bytes, list[str], str]:
+    """Return (zip_bytes, formats, status) adding native .dwg files alongside .dxf when APS + storage are active."""
+    if not configured():
+        return cad_zip, ["dxf"], "aps_unconfigured"
+    if bucket is None:
+        return cad_zip, ["dxf"], "storage_unconfigured"
     try:
         with zipfile.ZipFile(io.BytesIO(cad_zip), "r") as archive:
             existing = {name: archive.read(name) for name in archive.namelist()}
         dxf_map = {name: data for name, data in existing.items() if name.lower().endswith(".dxf")}
         if not dxf_map:
-            return cad_zip, ["dxf"]
+            return cad_zip, ["dxf"], "no_dxf_entries"
         dwg_map = convert_dxf_map(dxf_map, bucket)
         combined = {**existing, **dwg_map}
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
             for name, data in sorted(combined.items()):
                 archive.writestr(name, data)
-        return out.getvalue(), ["dwg", "dxf"]
-    except Exception:
+        return out.getvalue(), ["dwg", "dxf"], "ok"
+    except Exception as exc:
         log.exception("APS DWG conversion failed; delivering DXF-only CAD archive")
-        return cad_zip, ["dxf"]
+        clean = re.sub(r"https?://\S+", "[url]", str(exc)).replace("\n", " ").replace("\r", " ")[:160]
+        return cad_zip, ["dxf"], f"error:{type(exc).__name__}:{clean}"
+
+
+def augment_cad_zip(cad_zip: bytes, bucket: storage.Storage | None) -> tuple[bytes, list[str]]:
+    """Return (zip_bytes, formats) adding native .dwg files alongside .dxf when APS + storage are active.
+
+    If APS is unconfigured, storage is unavailable, or APS fails, returns the original DXF-only zip
+    with formats=["dxf"] so paid packet delivery is never blocked.
+    """
+    archive_bytes, formats, _ = augment_cad_zip_detailed(cad_zip, bucket)
+    return archive_bytes, formats
