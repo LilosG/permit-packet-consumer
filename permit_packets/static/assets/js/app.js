@@ -225,9 +225,19 @@
   }
 
   function drawPlan() {
-    /* The photo shows the buildings, and outline data can sit a few feet off. */
-    let svg = aerial ? '' : property.buildings.map((building, index) =>
-      poly(building, `fill="${index === property.primary_building ? 'rgba(255,255,255,.14)' : 'none'}" stroke="#15212c" stroke-width="${index === property.primary_building ? 4 : 2}"`)).join('');
+    let svg = property.buildings.map((building, index) => {
+      const primary = index === property.primary_building;
+      if (aerial) {
+        return poly(
+          building,
+          `fill="${primary ? 'rgba(59,130,246,.16)' : 'rgba(148,163,184,.08)'}" stroke="${primary ? '#3b82f6' : '#93c5fd'}" stroke-width="${primary ? 3.5 : 2}"`
+        );
+      }
+      return poly(
+        building,
+        `fill="${primary ? 'rgba(255,255,255,.14)' : 'none'}" stroke="#15212c" stroke-width="${primary ? 4 : 2}"`
+      );
+    }).join('');
     if (property.lot.length) {
       svg += poly(property.lot, 'fill="none" stroke="#15212c" stroke-width="7"');
       svg += poly(property.lot, 'fill="none" stroke="#ffd84d" stroke-width="3.5" stroke-dasharray="16 9"');

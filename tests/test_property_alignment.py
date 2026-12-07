@@ -250,9 +250,11 @@ def test_mapbox_goes_ahead_of_usgs_and_coarse_sources_but_not_sharp_local_orthop
         pl.fetch_aerial(view, httpx.Client(transport=httpx.MockTransport(serve)))
         return hosts[0]
 
-    assert first_host(pl.PlanView(36.17, -115.14, 30)) == "api.mapbox.com"      # Las Vegas, no local orthophoto
+    assert first_host(pl.PlanView(36.17, -115.14, 30)) == "api.mapbox.com"      # Las Vegas
     assert first_host(pl.PlanView(37.776, -122.4327, 20)) == "api.mapbox.com"   # San Francisco
-    assert first_host(pl.PlanView(36.15, -86.80, 30)) == "maps.nashville.gov"   # 15 cm local orthophoto
+    assert first_host(pl.PlanView(36.15, -86.80, 30)) == "api.mapbox.com"       # Nashville (Mapbox primary)
+    monkeypatch.delenv("MAPBOX_TOKEN", raising=False)
+    assert first_host(pl.PlanView(36.15, -86.80, 30)) == "maps.nashville.gov"   # Local fallback without token
 
 
 def _gradient_tile(column: int, row: int, size: int = 512) -> bytes:

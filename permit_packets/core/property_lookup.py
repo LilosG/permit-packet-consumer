@@ -1059,12 +1059,11 @@ def _blank(image: bytes) -> bool:
 
 
 def fetch_aerial(view: PlanView, client: httpx.Client | None = None) -> tuple[bytes, str]:
-    """The sharpest correctly placed picture available: a local orthophoto at least as sharp as Mapbox,
-    else Mapbox when a token is set, else a coarser local orthophoto, else USGS."""
+    """The clearest current aerial available: Mapbox z20 @2x whenever MAPBOX_TOKEN is set,
+    falling back to local county orthophotos, then USGS."""
     owns_client = client is None
     client = client or httpx.Client(follow_redirects=True)
     token = os.environ.get("MAPBOX_TOKEN")
-    local_is_sharp = any(LOCAL_AERIAL_GSD_M.get(url, 1.0) <= MAPBOX_GSD_M for url, _ in _local_sources(view))
 
     def local() -> tuple[bytes, str] | None:
         return _local_aerial(client, view)
@@ -1073,7 +1072,7 @@ def fetch_aerial(view: PlanView, client: httpx.Client | None = None) -> tuple[by
         return (_mapbox_aerial(client, view, token), MAPBOX_CREDIT) if token else None
 
     try:
-        for source in ((local, mapbox) if local_is_sharp or not token else (mapbox, local)):
+        for source in ((mapbox, local) if token else (local,)):
             try:
                 found = source()
             except (httpx.HTTPError, OSError):
