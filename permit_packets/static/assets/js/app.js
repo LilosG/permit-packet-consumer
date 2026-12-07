@@ -180,16 +180,38 @@
     for (let i = 1; i < points.length; i += 1) units += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
     return Math.round(units * property.view.feet_per_unit);
   }
+  /* Exact SVG units per CSS screen pixel under preserveAspectRatio="xMidYMid slice" */
+  function svgUnitPerPx() {
+    const el = $('#overlay');
+    if (el) {
+      const ctm = el.getScreenCTM && el.getScreenCTM();
+      if (ctm && ctm.a > 0) return 1 / ctm.a;
+      const box = el.getBoundingClientRect();
+      const span = Math.max(box.width, box.height);
+      if (span > 0) return 1000 / span;
+    }
+    return 1;
+  }
+  function px(n) {
+    return Number((n * svgUnitPerPx()).toFixed(2));
+  }
+
   function marker(point, fill, text) {
-    return `<g transform="translate(${point[0]} ${point[1]})"><circle r="19" fill="${fill}" stroke="#fff" stroke-width="4"/><text text-anchor="middle" dy="7" font-size="20" font-weight="700" fill="#fff" font-family="IBM Plex Sans, sans-serif">${esc(text)}</text></g>`;
+    const r = px(11);
+    const sw = px(2);
+    const fs = px(text.length > 1 ? 9.5 : 11);
+    return `<g transform="translate(${point[0]} ${point[1]})"><circle r="${r}" fill="${fill}" stroke="#fff" stroke-width="${sw}"/><text text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="700" fill="#fff" font-family="IBM Plex Sans, sans-serif">${esc(text)}</text></g>`;
   }
   function overlaysSvg() {
+    const sw = px(2);
+    const fs = px(11.5);
+    const halo = px(2.5);
     const styleMap = {
       proposed_structure: { stroke: '#0f766e', fill: 'rgba(153,246,228,0.34)', dash: '' },
       paving: { stroke: '#475569', fill: 'rgba(203,213,225,0.28)', dash: '' },
       parking: { stroke: '#1d4ed8', fill: 'rgba(219,234,254,0.32)', dash: '' },
-      setback: { stroke: '#b45309', fill: 'none', dash: '10 6' },
-      fence: { stroke: '#64748b', fill: 'none', dash: '8 4 2 4' },
+      setback: { stroke: '#b45309', fill: 'none', dash: `${px(8)} ${px(5)}` },
+      fence: { stroke: '#64748b', fill: 'none', dash: `${px(7)} ${px(3.5)} ${px(2)} ${px(3.5)}` },
     };
     let out = '';
     for (const ov of cadStudio.overlays) {
@@ -197,29 +219,29 @@
       const st = styleMap[ov.kind] || { stroke: '#15212c', fill: 'none', dash: '' };
       const pts = ov.points.map((p) => p.join(',')).join(' ');
       if (ov.closed && ov.points.length >= 3 && st.fill !== 'none') {
-        out += `<polygon points="${pts}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="3" stroke-dasharray="${st.dash}"/>`;
+        out += `<polygon points="${pts}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${sw}" stroke-dasharray="${st.dash}"/>`;
       } else {
-        out += `<polyline points="${pts}" fill="none" stroke="${st.stroke}" stroke-width="3" stroke-dasharray="${st.dash}"/>`;
+        out += `<polyline points="${pts}" fill="none" stroke="${st.stroke}" stroke-width="${sw}" stroke-dasharray="${st.dash}"/>`;
       }
       if (ov.label && ov.points.length >= 2) {
         const cx = ov.points.reduce((a, b) => a + b[0], 0) / ov.points.length;
         const cy = ov.points.reduce((a, b) => a + b[1], 0) / ov.points.length;
-        out += `<text x="${cx}" y="${cy}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(ov.label)}</text>`;
+        out += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="${halo}" paint-order="stroke">${esc(ov.label)}</text>`;
       }
     }
     if (cadStudio.draftPoly.length) {
-      out += `<polyline points="${cadStudio.draftPoly.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#0f766e" stroke-width="3" stroke-dasharray="6 4"/>`;
+      out += `<polyline points="${cadStudio.draftPoly.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#0f766e" stroke-width="${sw}" stroke-dasharray="${px(5)} ${px(3.5)}"/>`;
       for (const pt of cadStudio.draftPoly) {
-        out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="6" fill="#0f766e" stroke="#fff" stroke-width="2"/>`;
+        out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="${px(4)}" fill="#0f766e" stroke="#fff" stroke-width="${px(1.5)}"/>`;
       }
     }
     for (const d of cadStudio.dimensions) {
-      out += `<line x1="${d.start[0]}" y1="${d.start[1]}" x2="${d.end[0]}" y2="${d.end[1]}" stroke="#0f172a" stroke-width="3"/>`;
-      const mx = (d.start[0] + d.end[0]) / 2, my = (d.start[1] + d.end[1]) / 2 - 8;
-      out += `<text x="${mx}" y="${my}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(d.label || '')}</text>`;
+      out += `<line x1="${d.start[0]}" y1="${d.start[1]}" x2="${d.end[0]}" y2="${d.end[1]}" stroke="#0f172a" stroke-width="${sw}"/>`;
+      const mx = (d.start[0] + d.end[0]) / 2, my = (d.start[1] + d.end[1]) / 2 - px(8);
+      out += `<text x="${mx}" y="${my}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="${halo}" paint-order="stroke">${esc(d.label || '')}</text>`;
     }
     for (const a of cadStudio.annotations) {
-      out += `<text x="${a.point[0]}" y="${a.point[1]}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="3" paint-order="stroke">${esc(a.text)}</text>`;
+      out += `<text x="${a.point[0]}" y="${a.point[1]}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="700" fill="#fff" stroke="#0f172a" stroke-width="${halo}" paint-order="stroke">${esc(a.text)}</text>`;
     }
     return out;
   }
@@ -234,24 +256,24 @@
       const primary = index === property.primary_building;
       if (aerial && showAerial) {
         if (!primary) return '';
-        return poly(building, 'fill="rgba(59,130,246,.12)" stroke="#2563eb" stroke-width="2.5"');
+        return poly(building, `fill="rgba(59,130,246,.12)" stroke="#2563eb" stroke-width="${px(1.8)}"`);
       }
       return poly(
         building,
-        `fill="${primary ? 'rgba(255,255,255,.14)' : 'none'}" stroke="#15212c" stroke-width="${primary ? 4 : 2}"`
+        `fill="${primary ? 'rgba(255,255,255,.14)' : 'none'}" stroke="#15212c" stroke-width="${px(primary ? 2.5 : 1.5)}"`
       );
     }).join('') : '';
     if (showLot && property.lot.length) {
-      svg += poly(property.lot, 'fill="none" stroke="#15212c" stroke-width="6"');
-      svg += poly(property.lot, 'fill="none" stroke="#ffd84d" stroke-width="3" stroke-dasharray="14 8"');
+      svg += poly(property.lot, `fill="none" stroke="#15212c" stroke-width="${px(4)}"`);
+      svg += poly(property.lot, `fill="none" stroke="#ffd84d" stroke-width="${px(2)}" stroke-dasharray="${px(10)} ${px(6)}"`);
     }
     const route = routePoints();
     if (route.length) {
       const line = route.map((p) => p.join(',')).join(' ');
-      svg += `<polyline points="${line}" fill="none" stroke="#fff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>`;
-      svg += `<polyline points="${line}" fill="none" stroke="#c8682a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+      svg += `<polyline points="${line}" fill="none" stroke="#fff" stroke-width="${px(6.5)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      svg += `<polyline points="${line}" fill="none" stroke="#c8682a" stroke-width="${px(3.5)}" stroke-linejoin="round" stroke-linecap="round"/>`;
     }
-    marks.bends.forEach((point) => { svg += `<circle cx="${point[0]}" cy="${point[1]}" r="9" fill="#fff" stroke="#c8682a" stroke-width="5"/>`; });
+    marks.bends.forEach((point) => { svg += `<circle cx="${point[0]}" cy="${point[1]}" r="${px(4.5)}" fill="#fff" stroke="#c8682a" stroke-width="${px(2.2)}"/>`; });
     current.markers.forEach((spot) => {
       if (marks.points[spot.key]) svg += marker(marks.points[spot.key], spot.color, spot.letter);
     });
@@ -305,6 +327,8 @@
     if (el) el.addEventListener('change', () => { if (property) drawPlan(); });
   });
 
+  window.addEventListener('resize', () => { if (property) drawPlan(); });
+
   $('#overlay').addEventListener('click', (event) => {
     const point = svgPlanPoint(event.currentTarget, event);
     if (picking) { setPicking(false); changeView({ tap: point }); return; }
@@ -313,7 +337,7 @@
       const kind = tool === 'structure' ? 'proposed_structure' : tool;
       const closedKind = kind !== 'fence';
       const firstPt = cadStudio.draftPoly[0];
-      if (closedKind && cadStudio.draftPoly.length >= 3 && firstPt && Math.hypot(point[0] - firstPt[0], point[1] - firstPt[1]) < 24) {
+      if (closedKind && cadStudio.draftPoly.length >= 3 && firstPt && Math.hypot(point[0] - firstPt[0], point[1] - firstPt[1]) < px(14)) {
         const lbl = window.prompt('Label for this shape (optional):', kind.replace('_', ' ').toUpperCase()) ?? '';
         cadStudio.overlays.push({ kind, points: [...cadStudio.draftPoly], label: lbl.trim(), closed: true, impervious: kind !== 'setback' && kind !== 'fence' });
         cadStudio.draftPoly = [];
