@@ -81,8 +81,9 @@
     ].map(([k, col, ltr, lbl]) =>
       `<button type="button" class="tool" data-tool="${k}"><span class="dot" style="background:${col}">${ltr}</span>${lbl}<span class="state" id="state-${k}"></span></button>`
     ).join('');
+    const extras = `<details class="cad-extras"><summary>Site plan extras <span class="extras-count" id="extras-count"></span></summary><div class="tools cad-extras-list">${cadTools}</div></details>`;
     $('#tools').innerHTML = current.markers.map((marker) =>
-      `<button type="button" class="tool" data-tool="${esc(marker.key)}"><span class="dot" style="background:${esc(marker.color)}">${esc(marker.letter)}</span>${esc(marker.prompt)}<span class="state" id="state-${esc(marker.key)}"></span></button>`).join('') + bend + cadTools;
+      `<button type="button" class="tool" data-tool="${esc(marker.key)}"><span class="dot" style="background:${esc(marker.color)}">${esc(marker.letter)}</span>${esc(marker.prompt)}<span class="state" id="state-${esc(marker.key)}"></span></button>`).join('') + bend + extras;
     const names = current.markers.map((marker) => `the ${marker.key}`).join(', ');
     $('#overlay').setAttribute('aria-label', `Plan of the property. Tap to place ${names} and any bends.`);
     $('#tb-route-block').hidden = !current.route_between;
@@ -291,6 +292,8 @@
     });
     if ($('#state-dimension')) $('#state-dimension').textContent = cadStudio.dimensions.length ? String(cadStudio.dimensions.length) : '';
     if ($('#state-annotation')) $('#state-annotation').textContent = cadStudio.annotations.length ? String(cadStudio.annotations.length) : '';
+    const extrasTotal = cadStudio.overlays.length + cadStudio.dimensions.length + cadStudio.annotations.length;
+    if ($('#extras-count')) $('#extras-count').textContent = extrasTotal ? `(${extrasTotal})` : '';
     const feet = measuredFt();
     $('#tb-route').textContent = feet === null ? 'Not marked yet' : `${feet} ft`;
     $('#to-job').disabled = !current.markers.every((spot) => marks.points[spot.key]);
@@ -373,10 +376,18 @@
   });
   /* Undo takes back the last bend, then the markers, newest first. */
   $('#undo').addEventListener('click', () => {
-    if (marks.bends.length) marks.bends.pop();
+    if (cadStudio.draftPoly.length) cadStudio.draftPoly.pop();
+    else if (cadStudio.dimStart) cadStudio.dimStart = null;
+    else if (cadStudio.annotations.length && tool === 'annotation') cadStudio.annotations.pop();
+    else if (cadStudio.dimensions.length && tool === 'dimension') cadStudio.dimensions.pop();
+    else if (cadStudio.overlays.length && ['structure', 'paving', 'parking', 'setback', 'fence'].includes(tool)) cadStudio.overlays.pop();
+    else if (marks.bends.length) marks.bends.pop();
     else {
       const last = [...current.markers].reverse().find((spot) => marks.points[spot.key]);
       if (last) { delete marks.points[last.key]; tool = last.key; }
+      else if (cadStudio.annotations.length) cadStudio.annotations.pop();
+      else if (cadStudio.dimensions.length) cadStudio.dimensions.pop();
+      else if (cadStudio.overlays.length) cadStudio.overlays.pop();
     }
     drawPlan();
   });
