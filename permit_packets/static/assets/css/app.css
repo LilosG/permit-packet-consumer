@@ -1923,3 +1923,40 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
   .preview-banner > a,
   .pro-pricing-callout > .btn-primary { width: 100%; }
 }
+
+/* Full-width studio workspace on /start/ */
+.workspace-band .wrap {
+  max-width: min(1680px, 98vw);
+  padding-left: clamp(12px, 1.5vw, 28px);
+  padding-right: clamp(12px, 1.5vw, 28px);
+}
+.workspace-band .studio {
+  max-width: none;
+  margin-top: 20px;
+}
+.workspace-band .sheet {
+  padding: clamp(18px, 2vw, 28px);
+}
+.workspace-band .drawing {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 0;
+  align-items: stretch;
+}
+.workspace-band .stage {
+  aspect-ratio: auto;
+  min-height: clamp(540px, 68vh, 860px);
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 960px) {
+  .workspace-band .drawing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-band .stage {
+    min-height: 420px;
+  }
+  .workspace-band .titleblock {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}

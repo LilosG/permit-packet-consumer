@@ -105,6 +105,13 @@ def _fill(html: str, *, redact_path: str | None = None) -> str:
 # Only the assets folder is served as files. The other pages are routes below.
 app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
 
+@app.middleware("http")
+async def _revalidate_static_assets(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/assets/"):
+        response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    return response
+
 
 def _page(name: str) -> HTMLResponse:
     return HTMLResponse(_fill((STATIC / name).read_text(encoding="utf-8"), redact_path="/order/[redacted]" if name == "order.html" else None), headers=PRIVATE_PAGE)
