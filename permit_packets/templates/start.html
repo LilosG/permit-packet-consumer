@@ -14,7 +14,8 @@
     <li data-step="3">Preview &amp; Unlock</li>
   </ol>
 
-  <section class="sheet" data-panel="1" aria-label="Step 1: property and map">
+  <section class="step-panel" data-panel="1" aria-label="Step 1: property and map">
+    <div class="sheet intake-sheet">
     <p class="step-title" id="who-title">Who is this packet for?</p>
     <div class="choices who-choices" id="who-list" role="radiogroup" aria-labelledby="who-title">
       {%- for value, label in roles.items() %}
@@ -39,8 +40,9 @@
     <div class="error" id="find-error" role="alert" hidden></div>
     <div class="filing-note" id="filing-note" hidden><p id="filing-line"></p><p id="no-plan-line" hidden></p></div>
     <p class="small-actions"><button type="button" class="link" id="use-sample">Try with a sample address</button></p>
+    </div>
 
-    <div id="site" hidden>
+    <div id="site" class="sheet site-studio-sheet" hidden>
       <div class="drawing studio-three-col">
         <aside class="studio-tools-rail" aria-label="Drafting tools">
           <div class="rail-head">
