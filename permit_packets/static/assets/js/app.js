@@ -228,10 +228,8 @@
     let svg = property.buildings.map((building, index) => {
       const primary = index === property.primary_building;
       if (aerial) {
-        return poly(
-          building,
-          `fill="${primary ? 'rgba(59,130,246,.16)' : 'rgba(148,163,184,.08)'}" stroke="${primary ? '#3b82f6' : '#93c5fd'}" stroke-width="${primary ? 3.5 : 2}"`
-        );
+        if (!primary) return '';
+        return poly(building, 'fill="rgba(59,130,246,.12)" stroke="#2563eb" stroke-width="2.5"');
       }
       return poly(
         building,
