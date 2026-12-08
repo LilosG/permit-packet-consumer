@@ -890,6 +890,14 @@
     }
   });
   $('#edit').addEventListener('click', () => show(2));
+  if ($('#jump-email-preview')) {
+    $('#jump-email-preview').addEventListener('click', () => {
+      const form = $('#save-preview-form');
+      const input = $('#draft-email');
+      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (input) setTimeout(() => input.focus(), 250);
+    });
+  }
   function syncUnlockLabels(sampleOverride) {
     const sample = typeof sampleOverride === 'boolean' ? sampleOverride : lastWasSample;
     const tier = chosenTier();
