@@ -542,7 +542,17 @@ PAID_ONLY = ("fields", "submission_email")
 @app.post("/api/public/preview/{slug}", dependencies=[Depends(rate_limit("preview"))])
 def public_preview(slug: str, payload: dict[str, Any] = Body(...)) -> dict:
     """The free, watermarked look at a packet: the engineering check summary and its pages as JPEGs."""
-    _, result = _build(slug, payload, preview=True)
+    job_type, result = _build(slug, payload, preview=True)
+    try:
+        jur_key = (result.body.get("jurisdiction") or {}).get("key") or str(payload.get("jurisdiction_key") or "")
+        orders.record_preview(
+            job_slug=job_type.slug,
+            address=str(result.body.get("address") or payload.get("address") or ""),
+            jurisdiction_key=jur_key,
+            ready=bool(result.body.get("ready")),
+        )
+    except Exception:
+        log.exception("Could not record preview_event")
     body = {key: value for key, value in result.body.items() if key not in PAID_ONLY}
     if payload.get("tier") == "load_calc":  # the Panel Capacity Report opens with its summary page
         pages_pdf = _with_summary(payload, result, result.pdf, preview=True)
@@ -1309,6 +1319,15 @@ def admin_orders(request: Request) -> JSONResponse:
         for order in orders.list_in_review()]
     return JSONResponse(
         {"in_review": in_review, "orders": [row(order) for order in orders.list_recent(100)]}, headers=PRIVATE_DATA)
+
+
+@app.get("/api/admin/previews", dependencies=[Depends(require_admin)])
+def admin_previews() -> JSONResponse:
+    rows = [
+        {**row, "job_type": _job_label(row["job_slug"])}
+        for row in orders.list_recent_previews(50)
+    ]
+    return JSONResponse({"previews": rows}, headers=PRIVATE_DATA)
 
 
 @app.post("/api/admin/orders/{order_id}/approve", dependencies=[Depends(require_admin)])

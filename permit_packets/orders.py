@@ -179,6 +179,26 @@ def _connect():
     return sqlite3.connect(SQLITE_PATH, timeout=10), "?"
 
 
+
+_PREVIEW_EVENTS_SCHEMA = """CREATE TABLE IF NOT EXISTS preview_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_slug TEXT NOT NULL,
+    address TEXT NOT NULL,
+    jurisdiction_key TEXT NOT NULL,
+    ready INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+)"""
+
+_POSTGRES_PREVIEW_EVENTS_SCHEMA = """CREATE TABLE IF NOT EXISTS preview_events (
+    id BIGSERIAL PRIMARY KEY,
+    job_slug TEXT NOT NULL,
+    address TEXT NOT NULL,
+    jurisdiction_key TEXT NOT NULL,
+    ready BOOLEAN NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+)"""
+
+
 def _ensure_schema(conn, postgres: bool) -> None:
     conn.execute(_POSTGRES_SCHEMA if postgres else _SCHEMA)
     conn.execute(_POSTGRES_FIND_SCHEMA if postgres else _FIND_SCHEMA)
@@ -186,6 +206,7 @@ def _ensure_schema(conn, postgres: bool) -> None:
         conn.execute(_postgres_pack_schema(schema) if postgres else schema.replace("UUIDREF", "TEXT"))
     for schema in (_POSTGRES_EMAIL_EVENT_SCHEMAS if postgres else _EMAIL_EVENT_SCHEMAS):
         conn.execute(schema)
+    conn.execute(_POSTGRES_PREVIEW_EVENTS_SCHEMA if postgres else _PREVIEW_EVENTS_SCHEMA)
     conn.commit()
     _migrate(conn, postgres)
 
@@ -785,5 +806,50 @@ def add_optout(email: str, now: datetime | None = None) -> None:
             sql = "INSERT OR IGNORE INTO email_optouts (email, created_at) VALUES (?, ?)"
         conn.execute(sql.replace("?", marker), (email.strip().lower(), _ts(postgres, now or datetime.now(timezone.utc))))
         conn.commit()
+    finally:
+        conn.close()
+
+
+def record_preview(job_slug: str, address: str, jurisdiction_key: str, ready: bool) -> None:
+    """Log an anonymous free preview run so /admin shows live site activity."""
+    conn, ph = _connect()
+    postgres = ph == "%s"
+    try:
+        _ensure_schema(conn, postgres)
+        now = datetime.now(timezone.utc).isoformat()
+        conn.execute(
+            f"INSERT INTO preview_events (job_slug, address, jurisdiction_key, ready, created_at) "
+            f"VALUES ({ph}, {ph}, {ph}, {ph}, {ph})",
+            (job_slug, address[:240], jurisdiction_key[:80], bool(ready) if postgres else int(bool(ready)), now),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_recent_previews(limit: int = 50) -> list[dict[str, Any]]:
+    """Return the most recent anonymous preview runs, newest first."""
+    conn, ph = _connect()
+    postgres = ph == "%s"
+    try:
+        _ensure_schema(conn, postgres)
+        cur = conn.execute(
+            f"SELECT id, job_slug, address, jurisdiction_key, ready, created_at "
+            f"FROM preview_events ORDER BY id DESC LIMIT {ph}",
+            (limit,),
+        )
+        rows = cur.fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            created = r[5].isoformat() if hasattr(r[5], "isoformat") else str(r[5])
+            out.append({
+                "id": r[0],
+                "job_slug": r[1],
+                "address": r[2],
+                "jurisdiction_key": r[3],
+                "ready": bool(r[4]),
+                "created_at": created,
+            })
+        return out
     finally:
         conn.close()

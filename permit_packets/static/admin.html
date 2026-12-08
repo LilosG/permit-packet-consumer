@@ -27,6 +27,12 @@
     <thead><tr><th>Code</th><th>Email</th><th>Address</th><th>Package</th><th>Status</th><th>Downloaded</th><th>Created</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
   </table></div>
+  <h2 style="margin-top:32px">Recent previews</h2>
+  <p class="lead" id="preview-empty">No free previews logged yet.</p>
+  <div class="table-wrap" id="preview-wrap" hidden><table class="orders">
+    <thead><tr><th>Address</th><th>Job</th><th>Jurisdiction</th><th>Checks</th><th>Created</th></tr></thead>
+    <tbody id="preview-rows"></tbody>
+  </table></div>
   <h2 style="margin-top:32px">Credits</h2>
   <div class="table-wrap"><table class="orders">
     <thead><tr><th>Email</th><th>Total</th><th>Used</th><th>Remaining</th><th>Expires</th></tr></thead>
@@ -132,7 +138,25 @@
     form.reset();
     loadCredits();
   });
+  async function loadPreviews() {
+    const response = await fetch('/api/admin/previews');
+    if (!response.ok) return;
+    const { previews } = await response.json();
+    document.getElementById('preview-empty').hidden = previews.length > 0;
+    document.getElementById('preview-wrap').hidden = previews.length === 0;
+    document.getElementById('preview-rows').replaceChildren(...previews.map((p) => {
+      const tr = document.createElement('tr');
+      const status = document.createElement('td');
+      const pill = document.createElement('span');
+      pill.className = `status-pill ${p.ready ? 'delivered' : 'pending_payment'}`;
+      pill.textContent = p.ready ? 'Ready' : 'Needs fix';
+      status.append(pill);
+      tr.append(cell(p.address), cell(p.job_type), cell(p.jurisdiction_key || '—'), status, cell(new Date(p.created_at).toLocaleString()));
+      return tr;
+    }));
+  }
   load();
+  loadPreviews();
   loadCredits();
 })();
 </script>
