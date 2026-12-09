@@ -139,11 +139,11 @@ CALCS["solar-120-percent-rule-calculator"] = Calc(
     slug="solar-120-percent-rule-calculator", job="panel-upgrade", crumb="Solar 120% Rule Calculator",
     h1="Solar 120% Rule Calculator (NEC 705.12)",
     title="Solar 120% Rule Calculator (NEC 705.12) | Permit Packets",
-    description="Check if your main electrical panel passes the NEC 705.12(B)(3)(2) 120% backfeed rule for solar PV breakers. Instant free calculation.",
+    description="Check if your main electrical panel passes the NEC 705.12(B) 120% backfeed rule for solar PV breakers. Instant free calculation.",
     card="Verify main breaker plus solar PV breaker capacity against your panel busbar.",
-    answer="Enter your panel busbar rating, main breaker amps and solar PV breaker size to check compliance with the NEC 705.12(B)(3)(2) 120% rule. It runs the exact busbar backfeed check included in our residential panel upgrade permit packets.",
+    answer="Enter your panel busbar rating, main breaker amps and solar PV breaker size to check compliance with the NEC 705.12(B) 120% rule. It runs the exact busbar backfeed check included in our residential panel upgrade permit packets.",
     sections=(
-        ("What is the NEC 120% rule for solar?", ("When solar PV backfeeds into a main breaker panel, current enters from the utility main at one end and the solar breaker at the other. NEC 705.12(B)(3)(2) limits the sum of the main and solar breakers to 120% of the busbar rating when the PV breaker sits at the opposite end of the bus.",)),
+        ("What is the NEC 120% rule for solar?", ("When solar PV backfeeds into a main breaker panel, current enters from the utility main at one end and the solar breaker at the other. NEC 705.12(B) (705.12(B)(2) in the 2023 NEC, 705.12(B)(3)(2) in the 2020 NEC) limits the main breaker plus 125% of the inverter output current to 120% of the busbar rating when the PV breaker sits at the opposite end of the bus. Using the solar breaker size in place of 125% of the inverter current is a common, slightly stricter shortcut.",)),
         ("How do you pass if your 200A panel fails the 120% rule?", ("A 200 A panel with a 200 A busbar allows 240 A total (40 A max solar breaker). To fit a larger PV breaker, downsize the main breaker to 175 A or 150 A (if your NEC 220 load calc allows), upgrade to a 225 A bus panel, or use a line-side tap under NEC 705.11.",)),
     ),
     example_label="Worked example", faqs=(),
@@ -157,7 +157,7 @@ CALCS["solar-120-percent-rule-calculator"] = _replace(
     ),
     faqs=(
         ("How much solar can I put on a 200A panel?", "With a 200 A busbar and 200 A main breaker, the 120% rule allows up to a 40 A solar backfeed breaker (200 + 40 = 240 A). With a 225 A busbar, up to 70 A is allowed."),
-        ("Where must the solar breaker be installed?", "NEC 705.12(B)(3)(2) requires the solar PV backfeed breaker to be positioned at the opposite (far) end of the busbar from the main service breaker."),
+        ("Where must the solar breaker be installed?", "NEC 705.12(B) (705.12(B)(2) in the 2023 NEC, 705.12(B)(3)(2) in the 2020 NEC) requires the solar PV backfeed breaker to be positioned at the opposite (far) end of the busbar from the main service breaker."),
         ("Can I downsize my main breaker to fit more solar?", "Yes, if an NEC Article 220 load calculation shows your home's calculated demand is below the smaller main breaker rating (for example 150 A or 175 A)."),
         ("What if my panel is a center-fed main breaker panel?", "This calculator holds center-fed panels to 100% of the busbar rating. The 2023 NEC allows the 120% rule at one end (not both) of a center-fed panelboard in a dwelling, so check which edition your city enforces."),
     ),

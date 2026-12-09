@@ -81,8 +81,11 @@ def test_220_82_c_heating_and_cooling(inputs, hvac):
 
 
 def test_backup_heat_is_never_dropped_from_the_packet_prefill():
-    assert run(LOAD, heating_va=5000, supplemental_va=10000)["prefill"] == {"heating_va": 11500}
-    assert run(LOAD, heating_va=20000, heating_type=2)["prefill"] == {}  # packet keeps the 20,000 nameplate
+    # The packet builder applies the same 220.82(C) selections, so they carry over as entered.
+    assert run(LOAD, heating_va=5000, supplemental_va=10000)["prefill"] == {
+        "heating_va": 5000, "heating_type": "full", "supplemental_va": 10000}
+    assert run(LOAD, heating_va=20000, heating_type=2)["prefill"] == {
+        "heating_va": 20000, "heating_type": "resistance_4_plus"}
 
 
 @pytest.mark.parametrize("query", ["supplemental_va=5000", "heating_va=9000&heating_type=1&supplemental_va=5000"])
@@ -386,4 +389,5 @@ def test_start_link_carries_only_valid_encoded_inputs(client):
 
 def test_start_link_includes_backup_heat(client):
     page = client.get(f"/tools/{LOAD}/?heating_va=5000&supplemental_va=10000").text
-    assert "heating_va=11500" in re.search(r'data-start="([^"]*)"', page)[1]
+    start = re.search(r'data-start="([^"]*)"', page)[1]
+    assert "heating_va=5000" in start and "supplemental_va=10000" in start and "heating_type=full" in start

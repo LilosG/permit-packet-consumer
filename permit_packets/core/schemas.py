@@ -27,6 +27,19 @@ class HomeLoadsRequest(BaseModel):
     other_va: int = Field(default=0, ge=0, le=MAX_VA)
     heating_va: int = Field(default=0, ge=0, le=MAX_VA)
     cooling_va: int = Field(default=0, ge=0, le=MAX_VA)
+    # NEC 220.82(C): how the heating counts. "full" is 100%, right for a heat pump compressor.
+    heating_type: Literal["full", "resistance_1_3", "resistance_4_plus"] = "full"
+    supplemental_va: int = Field(default=0, ge=0, le=MAX_VA)
+    heat_lockout: bool = False
+
+    @field_validator("supplemental_va")
+    @classmethod
+    def _supplemental_needs_heat_pump(cls, value: int, info):
+        if value and info.data.get("heating_type", "full") != "full":
+            raise ValueError("Backup heat applies to a heat pump: pick the heat pump heating type, or enter 0 backup heat.")
+        if value and not info.data.get("heating_va"):
+            raise ValueError("Enter the heat pump compressor VA as heating along with its backup heat.")
+        return value
 
 
 

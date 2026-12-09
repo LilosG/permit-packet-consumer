@@ -477,7 +477,7 @@ def _load(packet: SubpanelPacket) -> list:
     )
     return load_page(
         load,
-        method=f"Optional dwelling method, {job.jurisdiction.code_name} 220.82, with the subpanel loads added "
+        method=f"Optional dwelling method, {job.jurisdiction.code_name} {load.article}.82, with the subpanel loads added "
                "at 100% of nameplate. Confirm the method the city accepts.",
         service_rows=[
             ("Existing service", f"{job.service_amps} A, {load.percent_of_service:.0f}% used by this load"),

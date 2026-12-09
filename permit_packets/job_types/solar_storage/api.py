@@ -95,7 +95,8 @@ def _build_response(request: BaseModel) -> PacketResult:
         "build_steps": [
             f"{jurisdiction.label} checklist applied, {len(jurisdiction.checklist_for(JOB_TYPE_KEY).items)} items",
             f"NEC 705.12 check: {packet.job.effective_main_amps} A main + {packet.breaker} A backfeed on {packet.job.bus_amps} A bus",
-            f"Circuit sized: {wire} Cu, {packet.breaker} A breaker",
+            *(f"Circuit sized: {c.label}, {wire_label(c.branch.wire.size)} Cu on a {c.breaker} A breaker"
+              for c in packet.circuits),
             site,
             f"Permit data filled in, {pdf_page_count(pdf)} pages built",
         ],

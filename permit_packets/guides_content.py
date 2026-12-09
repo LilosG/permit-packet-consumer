@@ -1396,7 +1396,7 @@ GUIDES["square-d-homeline-200a-panel-cut-sheet-permit"] = Guide(
     ),
     sections=(
         ("Why the 225A busbar on HOM3060M200PC helps with solar permits", (
-            "Although the Square D HOM3060M200PC ships with a 200 A main breaker, its internal copper/aluminum busbar is UL-listed for 225 A. Under our <a href=\"/tools/solar-120-percent-rule-calculator/\">NEC 705.12(B)(3)(2) solar 120% rule calculator</a>, a 225 A bus allows 270 A combined—giving homeowners room for up to a 70 A solar backfeed breaker without derating the 200 A main.",
+            "Although the Square D HOM3060M200PC ships with a 200 A main breaker, its internal copper/aluminum busbar is UL-listed for 225 A. Under our <a href=\"/tools/solar-120-percent-rule-calculator/\">NEC 705.12(B) solar 120% rule calculator</a>, a 225 A bus allows 270 A combined—giving homeowners room for up to a 70 A solar backfeed breaker without derating the 200 A main.",
         )),
         ("Ringed meter-main compliance with SC816D200C", (
             "Utilities such as Puget Sound Energy (Form 7517) and California EUSERC utilities require ringed meter sockets and an exterior service disconnect (NEC 230.85). Selecting the Square D SC816D200C or HOM3060M200PC in our <a href=\"/panel-upgrade-permit/\">200A panel upgrade generator</a> bundles the manufacturer PDF cut sheet automatically.",
@@ -1462,13 +1462,13 @@ GUIDES["solar-pv-and-battery-storage-electrical-permit-guide"] = Guide(
     title="Solar PV and Battery Storage Permit Guide (NEC 690 / 706)",
     description="Complete residential solar PV and battery storage (ESS) permit guide: NEC 705.12 120% busbar rule, rapid shutdown and NEC 706 disconnects.",
     answer=(
-        "A residential solar PV and battery storage permit requires a parcel site plan, single-line diagram, NEC 705.12(B)(3)(2) 120% busbar backfeed calculation, NEC Article 220 dwelling load calc, and UL 1741 / UL 9540 equipment cut sheets. Plan reviewers also verify NEC 690.12 rapid shutdown and NEC 706.15 energy storage disconnects."
+        "A residential solar PV and battery storage permit requires a parcel site plan, single-line diagram, NEC 705.12(B) 120% busbar backfeed calculation, NEC Article 220 dwelling load calc, and UL 1741 / UL 9540 equipment cut sheets. Plan reviewers also verify NEC 690.12 rapid shutdown and NEC 706.15 energy storage disconnects."
     ),
     card="NEC Articles 690, 705 and 706 rules for rooftop solar PV and UL 9540 home battery permits.",
     table_caption="Key NEC Requirements for Residential Solar PV & Battery Storage Permits",
     table_headers=("Code Section", "Requirement", "What Plan Reviewers Check"),
     table_rows=(
-        ("NEC 705.12(B)(3)(2)", "120% busbar backfeed limit", "Main breaker + PV + AC battery breakers <= 120% of busbar rating"),
+        ("NEC 705.12(B)", "120% busbar backfeed limit", "Main breaker + 125% of the inverter output current (PV + AC battery) <= 120% of busbar rating"),
         ("NEC 690.12", "Rapid shutdown of PV systems on buildings", "Controlled conductors reduced to <= 80 V within 30 seconds of initiation"),
         ("NEC 706.15", "Energy storage system (ESS) disconnecting means", "Lockable, readily accessible disconnect within sight of battery"),
         ("NEC 690.56(C) & 705.10", "Permanent safety & directory placards", "Reflective rapid-shutdown placard and dual-source directory at service"),
@@ -1489,7 +1489,7 @@ GUIDES["solar-pv-and-battery-storage-electrical-permit-guide"] = Guide(
     related_slugs=("ac-coupled-vs-dc-coupled-home-battery-storage-permit", "best-200a-meter-main-combo-panels"),
     faqs=(
         ("Can I install a home battery in an attached garage?", "Yes, under IRC R328 and NEC Article 706, provided the battery is UL 9540 listed, spaced at least 3 feet from doors/windows/other ESS units, protected from vehicle impact where required, and paired with a listed heat detector."),
-        ("Where must the solar and battery breakers be placed in the main panel?", "NEC 705.12(B)(3)(2) requires backfeed breakers using the 120% rule to be positioned at the opposite end of the busbar from the main service breaker."),
+        ("Where must the solar and battery breakers be placed in the main panel?", "NEC 705.12(B) (705.12(B)(2) in the 2023 NEC, 705.12(B)(3)(2) in the 2020 NEC) requires backfeed breakers using the 120% rule to be positioned at the opposite end of the busbar from the main service breaker."),
         ("Does a supply-side tap bypass the 120% busbar rule?", "Yes. Connecting solar/ESS ahead of the main service disconnect under NEC 705.11 avoids busbar backfeed limits on 100 A or 200 A main panels."),
     ),
 )

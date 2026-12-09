@@ -26,6 +26,7 @@ class SolarStorageRequest(JobRequestBase):
     rapid_shutdown: bool = True
     ess_disconnect: bool = True
     terminals_75c: bool = True
+    inverter_output_amps: float | None = Field(default=None, gt=0, le=100)  # all inverters' max continuous output
 
     @model_validator(mode="after")
     def ac_coupled_requires_battery_breaker(self) -> "SolarStorageRequest":

@@ -44,6 +44,7 @@
         coupling,
         pv_kw_dc: Number(data.get('sb_pv_kw')),
         pv_breaker_amps: Number(data.get('sb_pv_breaker')),
+        inverter_output_amps: Number(data.get('sb_inverter_amps')) || null,
         battery_kwh: coupling === 'solar_only' ? 0 : Number(data.get('sb_bat_kwh') || 0),
         battery_breaker_amps: coupling === 'ac_coupled' ? Number(data.get('sb_bat_breaker') || 0) : 0,
         interconnection: inter,
