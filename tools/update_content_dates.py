@@ -5,6 +5,7 @@
 import datetime
 import json
 import sys
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -18,7 +19,7 @@ from permit_packets import content_dates, seo  # noqa: E402
 def main() -> int:
     client = TestClient(app_module.app)
     old = json.loads(content_dates.DATA_FILE.read_text(encoding="utf-8")) if content_dates.DATA_FILE.exists() else {}
-    today = datetime.date.today().isoformat()
+    today = datetime.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
     new: dict = {}
     counts = {"unchanged": 0, "updated": 0, "added": 0}
     for entry in seo.PAGES.values():

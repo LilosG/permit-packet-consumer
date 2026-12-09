@@ -1,302 +1,302 @@
 {
   "/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "f13c3ad1743e4bd31f7709304042070da7ca3d4c65d314d6dcb7a923770c0bb0"
   },
   "/about/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "70a0d705ce9ad58565789d48719a8b486fb3cc88658d34d621b30b51004ab539"
   },
   "/compare/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "787d8418890a2bfc8c3b1903a515c85b5b4ac6baaa95648471208aa376ca932e"
   },
   "/compare/cad-drafter/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "8d52db812b4893bd84a3f323d80e1aa1e8ad3172de768494e02805c28609fd11"
   },
   "/compare/fiverr-drafters/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "873f638868083edfe5ba08528346654ff3dddae8404d3eb13be2558c17d7e823"
   },
   "/compare/mysiteplan/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "94bfe18de76e13f044d22dc4851883e6c5f7cca2e1449c1606a35a80091f0766"
   },
   "/ev-charger-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "23475cf72964ba243d9b6087b7ba819d95af1f27048d8918b38a630cfff069e0"
   },
   "/faq/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "3480d16f5d3fba0e6a73cf20842821bb629b844d401896f96da9f40f35047319"
   },
   "/for/contractors/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "25a4d3b420978d5bd3bb388616b1d821b44f020920c28af5443c732f75840734"
   },
   "/for/diy-homeowners/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "edec1af4c4cac4eedc936eccec643ff33254bd6cfc5c121a98c19fe55714b445"
   },
   "/for/electricians/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "4c9ff5076019e08cb0053dbfc19a15ff5d54eb20fd885690ca1e12903d41286a"
   },
   "/for/homeowners-hiring-an-electrician/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "8e53763dde5239ac5700a11b029a431c8c01605b5c7743154c867918494cc418"
   },
   "/generator-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "e2aaa72ca8a4d8bd17bc01e2c0023a81da60a13665eb2678af33ab926afc2a15"
   },
   "/guides/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "1c36e77a1d38a156d98e95a096a381862a77497e34fcdb23b215ba9de9e16e56"
   },
   "/guides/200a-panel-upgrade-cost-and-permit-checklist/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "b67c495371e38cbd8655f7836419ffb3a408ec9f7cf411bb55968f4e78686c0d"
   },
   "/guides/2023-nec-and-california-electrical-code-permit-guide/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "14db111f31328eb1e7c848ec8a1b08648333d115debab2bd36b3265febdc2ee5"
   },
   "/guides/7-reasons-electrical-permits-fail-plan-check/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "cd985d65d36da4cbcf99eae880ef8d2ceb29f6c80fa6d47acd20c4645c6e5a8e"
   },
   "/guides/ac-coupled-vs-dc-coupled-home-battery-storage-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "47062a6c1e216fa096bc4c67d6b7007cb9807afb4dba0e26664d4918fcd7c44e"
   },
   "/guides/best-200a-meter-main-combo-panels/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "5245f5564b905e65c0351c8e3412b786b0523e6f0a3e66468058a0433b9ceb95"
   },
   "/guides/best-48a-hardwired-ev-chargers-for-permits/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "ee5aaf066b9a54423ffac99720ed991d9714727b689b21a348910382eed89e3a"
   },
   "/guides/best-ev-load-management-devices-100a-panel/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "da40dba40a049048c2f5af34485703b3adf3e152d6351ed613fc4da5998745c5"
   },
   "/guides/best-subpanel-sizes-detached-garage-workshop-adu/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "34efec34fbf20ad224451bed3870f34903ac40bb3f212bc3a4ec5edda7bd99cb"
   },
   "/guides/chargepoint-home-flex-cut-sheet-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "7c9559bdd6caaad4ab0e1237889ae612927c5a768ca8aa07b6297685b5317e8b"
   },
   "/guides/cities-allowing-owner-builder-ev-charger-permits/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "b0611d0b6fa684838ad2b3fb6e0e09082700f98994b9d4156928c1d126c5425c"
   },
   "/guides/do-you-need-an-engineer-stamp-for-residential-electrical-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "c516f5f24487911183ea3e148eb118cb3479a3edf5e7b946201dfb39ba9c3be9"
   },
   "/guides/electrical-permit-cost-and-timeline-by-city/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "8db01e5b2b1b29a281df071c6516b39fb141cabbc88ed6d7a18f707477eda432"
   },
   "/guides/emporia-classic-ev-charger-cut-sheet-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "5feffc4bd02c4ec18194b75c885fe3e917a7632bf00bac7bb0d7505e098eea60"
   },
   "/guides/ev-charger-permit-packet-checklist-for-homeowners/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "a4b9897cbaeb2418073472e6388dfd5e63cbbabe9b71903d5e4a98d4b6ebffda"
   },
   "/guides/ev-charger-trench-depth-conduit-rules-nec-300-5/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "f5c6bd5588d050253c0e518e0d8e81697398970dd56ad188b363e91fe39b8318"
   },
   "/guides/garage-subpanel-wiring-diagram-and-permit-guide/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "ccb0e3c9a46ddb7afde9f32d70b4a41a0b685b5507cdc5922be4ee35e6f5dbc5"
   },
   "/guides/generator-interlock-transfer-switch-permit-guide/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "7767579e90b1d38aac6e7dbe596029d669fb195aec4fe54ede9cd410a875ad7c"
   },
   "/guides/hardwired-vs-plug-in-ev-charger-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "ac754f1fd4fbf5671915642017f535b032b8b423e2b0847ab89ab1ec862ed87b"
   },
   "/guides/heat-pump-mini-split-electrical-permit-mca-mocp/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "3488de73355269b2f79c5ca21dfb1784d58c8371b6088688c2092d8909954e56"
   },
   "/guides/hot-tub-gfci-disconnect-wire-size-permit-guide/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "0f323c01ba0604502c1c7a6aa45a6b2f310d549ee8b40d3b96fc8ea7cdb342a9"
   },
   "/guides/how-much-does-an-electrical-permit-cost/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "500d916a967429f86f594618eb44cc52cc5fa558411881ca01b733334f944c4f"
   },
   "/guides/how-to-check-if-panel-can-handle-ev-charger/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "c9b9612e53129b70d32e060be1303fd254d4fddf870a3e5eedb597ad52a605e8"
   },
   "/guides/how-to-read-electrical-panel-label-aic-bus-rating/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "59c3c05fc1fefc7c0a85258e3c5de25794df986a0889d0a921a177ba2cc4fcc8"
   },
   "/guides/milbank-u5168-xtl-200-meter-main-cut-sheet-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "3c058b1a8d528a409ba9a365887d6ad7cf1ade885738977a908cdb011fda70f7"
   },
   "/guides/nec-220-82-vs-220-87-load-calculation/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "b23b6124d3dd87629224fe7ab9090cea0bdaea917fc5bbdd273c3457e851f19a"
   },
   "/guides/nema-14-50-outlet-permit-vs-hardwired-ev-charger/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "401a6b2556f92b3723dfd915c8dadc79a02b6e7aca077e87d85f308d9043e23f"
   },
   "/guides/owner-builder-permit-vs-licensed-electrician/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "f4cd972b6970910cee504d44bfb58f282ba6479d431518b00d13a829f8dbcfc6"
   },
   "/guides/sauna-electrical-permit-wire-breaker-gfci-rules/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "66c01f321fa068e5f52262d2fdb93862c066bc795829fd7020241f465043e6c3"
   },
   "/guides/solar-pv-and-battery-storage-electrical-permit-guide/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "092bba1387c16fe845aa0eab2c0c4288cda57891622755a20d7089ef920b5922"
   },
   "/guides/square-d-homeline-200a-panel-cut-sheet-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "17457e3802af9d144c84d1b60d4958ca2900ef79b4d6dab2df551c0995ac8fcc"
   },
   "/guides/subpanel-vs-200a-panel-upgrade/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "469d1eeab8fb9c31f77577837becd32946f4751472782f869d2c079c56242298"
   },
   "/guides/tesla-universal-wall-connector-cut-sheet-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "6650091b34babcbce9138e3fdd2f3e555fb06cd4a3c1ca93d490fd657f20df3b"
   },
   "/guides/tesla-wall-connector-gen-3-cut-sheet-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "c8cee0daffe884582d7ac1831b66779f3c18843063d435a8bc22bd43741cce66"
   },
   "/guides/utility-service-upgrade-rules-pge-srp-aps-duke-pse/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "0476dc7820e299d4e23e04d079eb91833226ca754f79c5ddd4fa77e0197a1554"
   },
   "/guides/wallbox-pulsar-plus-cut-sheet-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "40bba1d0ec099b1ccbdc836c3c926fa1e10f9c05fafc9eab1194d3a3b26ec6ae"
   },
   "/guides/what-is-an-appliance-cut-sheet-for-electrical-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "be7bf5b112fa30dd6621feaf921d95b8f91b81e9e5de9a034655bfd42319878f"
   },
   "/hot-tub-240v-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "12e0396c6300d248891e0a24510049b5c662069fb9c9184b46bad15078ff0447"
   },
   "/panel-upgrade-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "10f15049738dd41d77393d53c04bad2f4b07d4f8ee3f1ca800484de7fac8d9a5"
   },
   "/permit-documents/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "6f6cf734964bcd58ca23b2cf0b940e3d1ed4915f3d69230fea0b30b491c5233c"
   },
   "/permit-documents/equipment-cut-sheets/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "6f207cce0e9f1f061d131630372f1f5df0c585c4fd342ddccbaa120261fd3c39"
   },
   "/permit-documents/load-calculation/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "82db1e8721d767f1e8eb7baac5b2263561f856e7b7f4a47aee23b46e8fdda80b"
   },
   "/permit-documents/panel-schedule/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "c622ae08f0aed0bddbf447da3444cea2f482168e2a6bda98e250246d332510f6"
   },
   "/permit-documents/single-line-diagram/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "3cc9a903d85c285589ac12781cff3f937112f72e7d8f1bf3bcf710b898748207"
   },
   "/permit-documents/site-plan/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "61246f6f19c5057c804a8583dc6719ddcd2217e8405157401fa38921b12b458e"
   },
   "/pricing/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "5a161bfbaee12ad2b17e59db33e2117f4a30fd18aa870edc035f7c446f30a0c6"
   },
   "/privacy/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "957edf16ba14fc0b98a0e2f3b50fb7ba7aae61f4311501133578ff21a6b689e3"
   },
   "/pro-credits/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "4427fa36b10c13665bd48e1fe54d7507a73b3d32870ec2239a2c873b6bd65937"
   },
   "/refund/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "39763ec0497cd82a5414d205da92f9a525e1be9499b89e9d8be5aff046db82f8"
   },
   "/sample-packet/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "5e114c6edef14f32eb0b21643d311a1e7c2100823b16be1dd987916d0ff68395"
   },
   "/solar-battery-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "3e234db4ea6f32211ad506310dec06934263ab392a74dc0ce670a6596a2bf0e6"
   },
   "/subpanel-permit/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "7683d09b1eae7aa41d7815a201c48d2ea44ccd99d87a783ab6e42782060b1fb2"
   },
   "/terms/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "5267d78ca0c5863da7672770363d7850946e216ded92bd7516f583ce9e56ab26"
   },
   "/tools/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "2179e7ad0f68ffeb9b114c1309feec98c8013e4fde45887530714e49ac10b884"
   },
   "/tools/conduit-fill-trench-depth-calculator/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "91ef4a37a3308657e415c71a479f2b9abcff20c90e7b1f960f99eba0639c961a"
   },
   "/tools/ev-charger-load-calculator/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "e22fe1318fbb90637942fa3d1f527438a8698e9e5a5bb106e8ffa8c25d2c6596"
   },
   "/tools/ev-charger-wire-breaker-size/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "63ebe3008492644ce4a1e89bf1cc0152656357fbea93bf71109879b8947fcaf7"
   },
   "/tools/generator-interlock-wire-calculator/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "3cc1ff7974fb01137f2b6e673e2a5e59ef05aec3f63d87422654e069f4eda8ca"
   },
   "/tools/hot-tub-breaker-wire-size/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "a52a159e1f0118e6bba3a751deff5d2104c9c87d4ee54dd4da70f2f54c3c8e26"
   },
   "/tools/residential-load-calculator/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "a90138df5216d3e4c23f700fd4e90fa4163e0e6c360142d8e471d4b865732db2"
   },
   "/tools/solar-120-percent-rule-calculator/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "218a8c961476a0591ad4f5509218aae87e35eb78b93e0214c0ca25edeb23162c"
   },
   "/tools/subpanel-feeder-calculator/": {
-    "date": "2026-12-09",
+    "date": "2026-12-08",
     "sha256": "0379c82015bf76683a061afdc828496227542502672e27c5a053eb7b8137abbc"
   }
 }
