@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app as app_module
-from permit_packets import calculators as calc, locations, seo, wave2
+from permit_packets import calculators as calc, content_dates, locations, seo, wave2
 from permit_packets import wave2_content as w2
 from permit_packets.core.circuits import conduit_size, size_circuit
 from permit_packets.core.load_calculation import HomeLoads, calculate_load
@@ -102,7 +102,7 @@ def test_sitemap_and_llms_include_every_new_page(client):
     sitemap = client.get("/sitemap-pages.xml").text
     llms = client.get("/llms.txt").text
     for path in NEW:
-        assert f"<loc>{seo.absolute(path)}</loc><lastmod>2026-11-17</lastmod>" in sitemap
+        assert f"<loc>{seo.absolute(path)}</loc><lastmod>{content_dates.date_for(path, '2026-11-17')}</lastmod>" in sitemap
         assert seo.absolute(path) in llms
 
 

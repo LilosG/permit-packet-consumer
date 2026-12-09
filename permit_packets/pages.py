@@ -14,6 +14,7 @@ import logging
 import re
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -22,6 +23,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from starlette.requests import Request
 
 from permit_packets import content, locations, retention, seo, sitedata
+from permit_packets import content_dates
 from permit_packets import pricing as price_book  # the route function below is also called pricing
 from permit_packets import faq as faq_data
 from permit_packets.jurisdictions import KNOWN, filing_line, job_phrase
@@ -95,8 +97,14 @@ def render(template: str, *, meta, jsonld: list[dict] | None = None, crumbs: lis
     blocks = list(jsonld or [])
     if crumbs:
         blocks.append(seo.breadcrumb(crumbs))
+    extra: dict = {}
+    canonical = re.search(r'<link\s+rel="canonical"\s+href="([^"]*)"', str(meta))
+    if canonical:
+        path = urlsplit(html.unescape(canonical.group(1))).path or "/"
+        extra["last_reviewed"] = content_dates.display_date(content_dates.date_for(path, CONTENT_DATE))
     body = env.get_template(template).render(
-        meta=meta, jsonld=seo.jsonld_scripts(blocks), crumbs=crumbs, final_cta=final_cta, **_context(), **context)
+        meta=meta, jsonld=seo.jsonld_scripts(blocks), crumbs=crumbs, final_cta=final_cta,
+        **{**_context(), **extra}, **context)
     return HTMLResponse(price_book.resolve(body), status_code=status_code, headers=headers or PUBLIC_PAGE)
 
 
@@ -123,7 +131,7 @@ async def trailing_slash(request: Request, call_next):
 
 # ---- Home ----
 
-seo.register("/", "Home", indexable=True, lastmod=CONTENT_DATE)
+seo.register("/", "Home", indexable=True, lastmod=content_dates.date_for("/", CONTENT_DATE))
 
 
 def _plain(fragment: str) -> str:
@@ -196,7 +204,7 @@ def _qas(pairs) -> list[tuple[str, str]]:
 
 
 def _register_content(path: str, name: str) -> None:
-    seo.register(path, name, indexable=True, lastmod=CONTENT_DATE)
+    seo.register(path, name, indexable=True, lastmod=content_dates.date_for(path, CONTENT_DATE))
 
 
 def _hub_page(hub: content.Hub):
@@ -685,7 +693,7 @@ LEGAL = (
      "Full refund before you download your clean packet. How refunds work for Permit Packets."),
 )
 for _path, _template, _name, _title, _description in LEGAL:
-    seo.register(_path, _name, indexable=True, lastmod=CONTENT_DATE)
+    seo.register(_path, _name, indexable=True, lastmod=content_dates.date_for(_path, CONTENT_DATE))
 
     def _legal(_path=_path, _template=_template, _name=_name, _title=_title, _description=_description) -> Response:
         return render(_template, meta=seo.page_meta(_title, _description, _path, robots=seo.robots_for(_path)),

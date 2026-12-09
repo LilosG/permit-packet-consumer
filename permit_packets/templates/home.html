@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/ui.html" import link_cards, byline, price_tag %}
+{% from "partials/ui.html" import link_cards, byline, price_tag with context %}
 {% block head_extra %}{{ verification }}{% endblock %}
 {% block body_attrs %} id="top"{% endblock %}
 {% block main %}
