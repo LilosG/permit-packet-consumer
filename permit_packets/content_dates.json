@@ -1,7 +1,7 @@
 {
   "/": {
-    "date": "2026-12-08",
-    "sha256": "f13c3ad1743e4bd31f7709304042070da7ca3d4c65d314d6dcb7a923770c0bb0"
+    "date": "2026-12-09",
+    "sha256": "5cb7fbac5064bda0a315d1252b8f27794ee25bc0823d31671fb017095ebbdc92"
   },
   "/about/": {
     "date": "2026-12-08",
@@ -232,16 +232,16 @@
     "sha256": "61246f6f19c5057c804a8583dc6719ddcd2217e8405157401fa38921b12b458e"
   },
   "/pricing/": {
-    "date": "2026-12-08",
-    "sha256": "5a161bfbaee12ad2b17e59db33e2117f4a30fd18aa870edc035f7c446f30a0c6"
+    "date": "2026-12-09",
+    "sha256": "2c420c00ebf98cfe6e6a0f2440dcce280408fffee4a113a7a4d65d3870575055"
   },
   "/privacy/": {
     "date": "2026-12-08",
     "sha256": "957edf16ba14fc0b98a0e2f3b50fb7ba7aae61f4311501133578ff21a6b689e3"
   },
   "/pro-credits/": {
-    "date": "2026-12-08",
-    "sha256": "4427fa36b10c13665bd48e1fe54d7507a73b3d32870ec2239a2c873b6bd65937"
+    "date": "2026-12-09",
+    "sha256": "b5f05e13b4249b1c293e9154be5373ec4d074b9cea0428f84449cb14790c3105"
   },
   "/refund/": {
     "date": "2026-12-08",
