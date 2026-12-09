@@ -100,11 +100,13 @@ def _payload(**changes) -> dict:
 def test_worked_load_calculation_matches_the_sample_packet():
     load = calculate_load(HOME, service_amps=200,
                           added_loads=[LoadLine("EV charger", "48 A", 11520)])
-    assert load.subtotal_va == 40700
-    assert load.demand_va == 22280
-    assert load.total_va == 41000
-    assert round(load.computed_amps, 1) == 170.8
-    assert round(load.spare_amps, 1) == 29.2
+    # 220.82(B): the charger is a general load. 40,700 + 11,520 = 52,220 VA; 10,000 + 40% of 42,220 = 26,888 VA;
+    # plus 7,200 VA of cooling (220.82(C)) = 34,088 VA.
+    assert load.subtotal_va == 52220
+    assert load.demand_va == 26888
+    assert load.total_va == 34088
+    assert round(load.computed_amps, 1) == 142.0
+    assert round(load.spare_amps, 1) == 58.0
 
 
 def test_dryer_uses_nameplate_and_gas_counts_nothing():
@@ -160,14 +162,15 @@ def test_passing_job_has_no_fix_items():
     packet = build_ev_packet(_job())
     assert packet.ready
     assert packet.disconnect_amps == 60
-    assert any("85% of capacity" in flag for flag in packet.flags)
+    assert not any("of capacity" in flag for flag in packet.flags)  # 142.0 A is 71% of 200 A
+    assert any("81% of capacity" in flag for flag in build_ev_packet(_job(service_amps=175)).flags)
     assert any("811" in flag for flag in packet.flags)
 
 
 def test_overloaded_service_fails_and_explains_why():
     packet = build_ev_packet(_job(service_amps=100))
     assert not packet.ready
-    assert any("over capacity by 70.8 A" in flag for flag in packet.flags)
+    assert any("over capacity by 42.0 A" in flag for flag in packet.flags)
 
 
 def test_a_full_panel_fails_the_spaces_check():
@@ -272,9 +275,9 @@ def test_upsized_wire_upsizes_the_ground():
 
 
 def test_over_capacity_names_the_charger_that_fits():
-    packet = build_ev_packet(_job(service_amps=150))
+    packet = build_ev_packet(_job(service_amps=130))
     assert not packet.ready
-    assert any("A 24 A charger fits" in flag for flag in packet.flags)
+    assert any("A 16 A charger fits" in flag for flag in packet.flags)
     assert any("No common charger size fits" in flag
                for flag in build_ev_packet(_job(service_amps=125)).flags)
 

@@ -256,7 +256,8 @@ def build_appliance_packet(job: ApplianceJob) -> AppliancePacket:
     load = calculate_load(
         job.home,
         service_amps=job.service_amps,
-        added_loads=[LoadLine(label, f"{display_amps(load_amps)} A x {FEEDER_VOLTS} V, 100%", round(load_amps * FEEDER_VOLTS))],
+        added_loads=[LoadLine(f"{label} (new)", f"Nameplate, {display_amps(load_amps)} A x {FEEDER_VOLTS} V",
+                              round(load_amps * FEEDER_VOLTS), "heat_pump" if job.is_hvac else "general")],
         volts=FEEDER_VOLTS,
         edition=nec_year(job.jurisdiction),
     )

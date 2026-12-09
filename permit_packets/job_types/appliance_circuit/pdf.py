@@ -9,6 +9,7 @@ from reportlab.lib import colors
 from reportlab.lib.units import inch
 from reportlab.platypus import Flowable, Spacer
 
+from permit_packets.core.load_calculation import new_load_method
 from permit_packets.core.conductors import wire_label
 from permit_packets.core.panel_schedule import (
     PANEL_SCHEDULE_ITEM, ScheduleRow, existing_rows, panel_schedule_page, panel_schedule_row,
@@ -500,8 +501,8 @@ def _load(packet: AppliancePacket) -> list:
     )
     return load_page(
         load,
-        method=f"Optional dwelling method, {job.jurisdiction.code_name} {load.article}.82, with the {_appliance(packet)} "
-               "added at 100% of nameplate. Confirm the method the city accepts.",
+        method=f"Optional dwelling method, {job.jurisdiction.code_name} {load.article}.82, with the "
+               f"{new_load_method(load, 'new ' + _appliance(packet))}. Confirm the method the city accepts.",
         service_rows=[
             ("Existing service", f"{job.service_amps} A, {load.percent_of_service:.0f}% used by this load"),
             ("Spare capacity", spare),

@@ -55,33 +55,36 @@
     va.required = started;
   }
 
-  function addRow(label = '', va = '') {
+  function addRow(label = '', va = '', kind = 'general') {
     if (loadRows().length >= MAX_LOADS) return null;
     const row = document.createElement('div');
     row.className = 'sub-load-row';
     row.innerHTML = '<label class="field">Load<input class="sub-load-label" maxlength="60" placeholder="Example: Shop circuits"></label>'
       + '<label class="field">VA<input class="sub-load-va" type="number" min="1" max="60000"></label>'
+      + '<label class="field">Type<select class="sub-load-kind"><option value="general">Appliance or circuits</option><option value="ev_charger">EV charger</option><option value="cooling">Air conditioning</option><option value="heat_pump">Heat pump</option></select></label>'
       + '<button type="button" class="quiet" aria-label="Remove this load">Remove</button>';
     row.querySelector('.sub-load-label').value = label;
     row.querySelector('.sub-load-va').value = va;
+    row.querySelector('.sub-load-kind').value = kind;
     document.getElementById('sub-rows').append(row);
     syncRow(row);
     return row;
   }
 
   /* A chip fills the next empty row, and adds one while there is room. */
-  function fillNextRow(label, va) {
+  function fillNextRow(label, va, kind = 'general') {
     const empty = loadRows().find((row) => !row.querySelector('.sub-load-label').value.trim() && !row.querySelector('.sub-load-va').value);
     const row = empty || addRow();
     if (!row) return;
     row.querySelector('.sub-load-label').value = label;
     row.querySelector('.sub-load-va').value = va;
+    row.querySelector('.sub-load-kind').value = kind;
     syncRow(row);
   }
 
   function loads() {
     return loadRows()
-      .map((row) => ({ label: row.querySelector('.sub-load-label').value.trim(), va: Number(row.querySelector('.sub-load-va').value) }))
+      .map((row) => ({ label: row.querySelector('.sub-load-label').value.trim(), va: Number(row.querySelector('.sub-load-va').value), kind: row.querySelector('.sub-load-kind').value }))
       .filter((load) => load.label && load.va);
   }
 
@@ -110,7 +113,7 @@
       });
       document.getElementById('sub-chips').addEventListener('click', (event) => {
         const chip = event.target.closest('button[data-sub-load]');
-        if (chip) fillNextRow(chip.dataset.subLoad, chip.dataset.va);
+        if (chip) fillNextRow(chip.dataset.subLoad, chip.dataset.va, chip.dataset.kind || 'general');
       });
       resetLoads();
       syncBreakers();

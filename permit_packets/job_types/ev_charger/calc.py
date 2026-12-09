@@ -100,10 +100,28 @@ class EvPacket:
         return all(check.passed or check.neutral for check in self.checks)
 
 
-def largest_charger_that_fits(load: LoadCalculation, charger_va: int) -> int | None:
-    existing_va = load.total_va - charger_va
-    room_amps = (load.service_amps * VOLTS - existing_va) / VOLTS
-    return next((amps for amps in CHARGER_SIZES if amps <= room_amps), None)
+def charger_line(charger_amps: int, edition: int | None, *, city_125: str = "") -> LoadLine:
+    """The charger as 220.82 counts it: a general load under (B) through the 2023 NEC, 100% under 2026 120.82(D).
+    `city_125` names a city that has it counted at 125% outside the demand factor on this service."""
+    if city_125:
+        return LoadLine("EV charger", f"{charger_amps} A x {VOLTS} V x 125% ({city_125} rule)",
+                        charger_amps * VOLTS * 1.25, "separate")
+    if (edition or 0) >= 2026:
+        return LoadLine("EV charger", f"{charger_amps} A x {VOLTS} V, 100% (120.82(D))", charger_amps * VOLTS, "ev_charger")
+    return LoadLine("EV charger (new)", f"Nameplate, {charger_amps} A x {VOLTS} V", charger_amps * VOLTS, "ev_charger")
+
+
+def _city_125(job: "EvJob") -> str:
+    limit = job.jurisdiction.ev_load_125_max_service_amps
+    return job.jurisdiction.name if limit and job.service_amps <= limit else ""
+
+
+def largest_charger_that_fits(home: HomeLoads, service_amps: int, edition: int | None, city_125: str = "") -> int | None:
+    """The largest common charger the same calculation fits on this service."""
+    return next((amps for amps in CHARGER_SIZES
+                 if calculate_load(home, service_amps=service_amps,
+                                   added_loads=[charger_line(amps, edition, city_125=city_125)],
+                                   volts=VOLTS, edition=edition).computed_amps <= service_amps), None)
 
 
 def _flags(job: EvJob, load: LoadCalculation, circuit: Circuit, disconnect: int | None, charger_va: int,
@@ -119,7 +137,7 @@ def _flags(job: EvJob, load: LoadCalculation, circuit: Circuit, disconnect: int 
             flags.append("This home has solar. The 2023 NEC limits using demand data where solar or peak "
                          f"shaving masks the load ({load.article}.87). Confirm with the city.")
     if load.computed_amps > job.service_amps and not (measured and measured.fits):
-        fits = largest_charger_that_fits(load, charger_va)
+        fits = largest_charger_that_fits(job.home, job.service_amps, nec_year(job.jurisdiction), _city_125(job))
         option = f"A {fits} A charger fits this service" if fits else "No common charger size fits this service"
         flags.append(
             f"The service is over capacity by {-load.spare_amps:.1f} A. {option}. Other options are "
@@ -183,8 +201,7 @@ def build_ev_packet(job: EvJob) -> EvPacket:
     load = calculate_load(
         job.home,
         service_amps=job.service_amps,
-        added_loads=[LoadLine("EV charger", f"{job.charger_amps} A x {VOLTS} V, 100%"
-                              + (" (120.82(D))" if (nec_year(job.jurisdiction) or 0) >= 2026 else ""), charger_va)],
+        added_loads=[charger_line(job.charger_amps, nec_year(job.jurisdiction), city_125=_city_125(job))],
         volts=VOLTS,
         edition=nec_year(job.jurisdiction),
     )

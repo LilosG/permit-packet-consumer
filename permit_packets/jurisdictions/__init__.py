@@ -125,6 +125,9 @@ class Jurisdiction:
     max_meter_to_main_ft: int | None = None  # main disconnect within this distance of where conductors enter
     concrete_encased_note: str = ""  # shown when a service upgrade has no concrete-encased electrode
     afci_note: str = ""  # replaces the general AFCI flag on a service upgrade
+    # A city that has the EV charger counted at 125%, outside the 220.82 demand factor, on a service of this many amps
+    # or less (San Jose: 125 A). 0 when the city sets no such rule.
+    ev_load_125_max_service_amps: int = 0
     fallback_notes: tuple[Note, ...] = ()
     checklists: dict[str, Checklist] = field(default_factory=dict)
 

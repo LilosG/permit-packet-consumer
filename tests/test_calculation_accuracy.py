@@ -5,7 +5,7 @@ import pytest
 
 from permit_packets.core.editions import nec_year, section
 from permit_packets.core.heat import AMPACITY_90C, correction_factor, heat_calc
-from permit_packets.core.load_calculation import HomeLoads, calculate_load, capacity_result
+from permit_packets.core.load_calculation import HomeLoads, LoadLine, calculate_load, capacity_result
 from permit_packets.jurisdictions import jurisdiction_by_key
 from permit_packets.job_types.generator.calc import GeneratorJob, build_generator_packet
 from permit_packets.job_types.solar_storage.calc import SolarStorageJob, build_solar_storage_packet
@@ -161,3 +161,51 @@ def test_a_2026_city_packet_cites_article_120():
     assert packet.load.article == "120" and packet.load.demand_va == 8200
     # EV at 100% of nameplate, outside the demand factor (120.82(D)): 48 A x 240 V = 11,520 VA.
     assert packet.load.total_va == 8200 + 11520
+
+
+# ---- New loads counted where NEC 220.82 puts them ----
+
+
+BASE = HomeLoads(square_feet=2000, range_va=12000, dryer_va=5000, water_heater_va=4500, cooling_va=5000)
+# 6,000 + 3,000 + 1,500 + 12,000 + 5,000 + 4,500 = 32,000 VA of general loads before anything new.
+
+
+def test_new_appliance_and_2023_ev_charger_join_the_general_loads():
+    load = calculate_load(BASE, service_amps=200, edition=2023, added_loads=[
+        LoadLine("EV charger", "Nameplate", 11520, "ev_charger"), LoadLine("Hot tub", "Nameplate", 7500)])
+    assert load.subtotal_va == 32000 + 11520 + 7500
+    assert load.demand_va == 10000 + (51020 - 10000) * 0.4
+    assert load.hvac_va == 5000 and load.added_loads == []
+    assert load.total_va == load.demand_va + 5000
+
+
+def test_2026_ev_charger_is_added_at_100_percent_outside_the_general_loads():
+    load = calculate_load(BASE, service_amps=200, edition=2026,
+                          added_loads=[LoadLine("EV charger", "Nameplate", 11520, "ev_charger")])
+    general = 2000 * 2 + 3000 + 1500 + 12000 + 5000 + 4500  # 120.82(B): 2 VA per sq ft
+    assert load.subtotal_va == general
+    assert load.total_va == 8000 + (general - 8000) * 0.4 + 5000 + 11520
+
+
+def test_new_air_conditioning_adds_to_cooling_only():
+    load = calculate_load(BASE, service_amps=200, added_loads=[LoadLine("AC", "Nameplate", 3000, "cooling")])
+    assert load.subtotal_va == 32000 and load.hvac_va == 8000 and load.hvac_label == "Air conditioning"
+
+
+def test_new_heat_pump_counts_on_both_sides_of_the_larger_of_rule():
+    heated = HomeLoads(square_feet=2000, heating_va=10000, cooling_va=5000)
+    load = calculate_load(heated, service_amps=200, added_loads=[LoadLine("Heat pump", "Nameplate", 3600, "heat_pump")])
+    assert load.hvac_label == "Heating" and load.hvac_va == 13600  # 10,000 + 3,600 beats 5,000 + 3,600
+    assert load.subtotal_va == 6000 + 3000 + 1500
+
+
+def test_san_jose_counts_the_charger_at_125_percent_on_a_service_of_125_amps_or_less():
+    from permit_packets.job_types.ev_charger.calc import EvJob, build_ev_packet
+    sj = jurisdiction_by_key("san-jose-ca")
+    job = dict(customer="T", address="1 Main St", contractor="C", license_number="1", home=BASE,
+               open_breaker_spaces=4, charger_amps=32, location="attached_garage", run_ft=30, trench_ft=0,
+               jurisdiction=sj)
+    small = build_ev_packet(EvJob(service_amps=125, **job)).load
+    assert small.added_loads[0].va == 32 * 240 * 1.25 and small.subtotal_va == 32000
+    large = build_ev_packet(EvJob(service_amps=200, **job)).load
+    assert large.added_loads == [] and large.subtotal_va == 32000 + 32 * 240

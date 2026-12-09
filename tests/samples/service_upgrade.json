@@ -27,7 +27,8 @@
   "planned_loads": [
     {
       "label": "EV charger",
-      "va": 11520
+      "va": 11520,
+      "kind": "ev_charger"
     }
   ],
   "available_fault_current_a": 10000,

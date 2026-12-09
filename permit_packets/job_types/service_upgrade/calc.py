@@ -27,9 +27,10 @@ from permit_packets.core.conductors import (
 from permit_packets.core.load_calculation import (
     HomeLoads,
     LoadCalculation,
-    LoadLine,
+    LoadKind,
     calculate_load,
     capacity_result,
+    new_load,
 )
 from permit_packets.core.property_plan import PropertyPlan
 from permit_packets.core.panel_model import service_panel_check
@@ -58,13 +59,14 @@ BRAND_LABELS = {
     "pushmatic": "Pushmatic", "challenger": "Challenger",
 }
 SMALLEST_UNPROTECTED_GEC = "8"
-PLANNED_LOAD_BASIS = "Planned, 100% of nameplate"
+PLANNED_LOAD_BASIS = "Planned, nameplate"
 
 
 @dataclass(frozen=True)
 class PlannedLoadLine:
     label: str
     va: int
+    kind: LoadKind = "general"
 
 
 @dataclass(frozen=True)
@@ -239,8 +241,8 @@ def _flags(job: ServiceJob, gecs: dict[str, str], notes: tuple[str, ...] = ()) -
 
 
 def build_service_packet(job: ServiceJob) -> ServicePacket:
-    added = [LoadLine(planned.label, PLANNED_LOAD_BASIS, planned.va) for planned in job.planned_loads]
     edition = nec_year(job.jurisdiction)
+    added = [new_load(planned.label, PLANNED_LOAD_BASIS, planned.va, planned.kind, edition) for planned in job.planned_loads]
     load = calculate_load(job.home, service_amps=job.new_service_amps, added_loads=added, volts=VOLTS, edition=edition)
     existing_load = calculate_load(job.home, service_amps=job.existing_service_amps, added_loads=added, volts=VOLTS,
                                    edition=edition)

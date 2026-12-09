@@ -196,10 +196,11 @@ def test_the_sample_hot_tub_is_sized_and_ready(client):
     assert body["egc"] == "#10 Cu"
 
 
-def test_the_house_load_includes_the_appliance_at_100_percent(client):
+def test_the_house_load_counts_the_appliance_with_the_general_loads(client):
+    # 220.82(B): a hot tub is one more general load, past the first 10 kVA at 40%: (40 A - 1 A) x 40% = 15.6 A.
     with_tub = _packet(client)["computed_amps"]
     without = _packet(client, nameplate_amps=1)["computed_amps"]
-    assert round(with_tub - without, 1) == 39.0  # 40 A less 1 A
+    assert round(with_tub - without, 1) == 15.6
 
 
 def test_hvac_breaker_is_the_largest_standard_size_within_the_mocp(client):
@@ -408,7 +409,8 @@ def test_the_cover_and_pages_carry_the_details(client):
     assert "3 #6 Cu THWN-2 + #10 EGC in 3/4\" PVC" in text or "3 #6 Cu THWN-2 + #10 EGC" in text
     assert "Acme Spa 500" in text
     assert "Attach the manufacturer's installation instructions and NRTL listing" in text
-    assert "Optional dwelling method, NEC 220.82, with the hot tub added at 100% of nameplate." in text
+    assert ("Optional dwelling method, NEC 220.82, with the new hot tub counted as 220.82 directs: appliances with the "
+            "general loads (220.82(B)), air conditioning and heat pumps with heating and cooling (220.82(C)).") in text
     assert "Electrical, residential hot tub circuit" in text
     assert "Underground" in text  # trenching adds that inspection
 

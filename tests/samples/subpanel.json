@@ -27,7 +27,8 @@
     },
     {
       "label": "Mini-split",
-      "va": 3600
+      "va": 3600,
+      "kind": "heat_pump"
     }
   ],
   "available_fault_current_a": 10000,

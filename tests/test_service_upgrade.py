@@ -178,14 +178,16 @@ def test_packet_route_returns_eight_pages_and_the_response_contract(client):
     assert body["ready"] is True
     assert [document["file_stem"] for document in body["documents"]] == STEMS
     assert body["feature_page"] == 2
-    assert (body["computed_amps"], body["new_service_amps"]) == (158.3, 200)
+    # 220.82(B): the planned EV charger joins the general loads. 10,000 VA + 40% of 34,720 VA = 23,888 VA, plus 7,200 VA
+    # of cooling = 31,088 VA / 240 V = 129.5 A.
+    assert (body["computed_amps"], body["new_service_amps"]) == (129.5, 200)
     assert (body["service_conductor"], body["conduit"]) == ("#2/0 Cu", '1-1/2" PVC')
     assert body["gec"] == {"rods": "#6 Cu", "water_pipe": "#4 Cu"}
     assert [row["label"] for row in body["summary"]] == ["Calculated load", "New service", "Service wire", "GEC"]
-    assert [row["value"] for row in body["summary"]] == ["158.3 A", "200 A", "#2/0 Cu", "#4 Cu"]
+    assert [row["value"] for row in body["summary"]] == ["129.5 A", "200 A", "#2/0 Cu", "#4 Cu"]
     assert body["build_steps"] == [
         "Oro Valley, AZ checklist applied, 7 items",
-        "Load calculation: 158.3 A on the new 200 A service",
+        "Load calculation: 129.5 A on the new 200 A service",
         "Service conductors sized: 3 #2/0 Cu",
         "Grounding electrode conductor sized",
         "Schematic site plan drawn",

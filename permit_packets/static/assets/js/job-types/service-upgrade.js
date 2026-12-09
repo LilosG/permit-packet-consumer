@@ -71,33 +71,36 @@
     va.required = started;
   }
 
-  function addRow(label = '', va = '') {
+  function addRow(label = '', va = '', kind = 'general') {
     if (plannedRows().length >= MAX_PLANNED_LOADS) return null;
     const row = document.createElement('div');
     row.className = 'planned-row';
     row.innerHTML = '<label class="field">Load<input class="planned-label" maxlength="60" placeholder="Example: Heat pump"></label>'
       + '<label class="field">VA<input class="planned-va" type="number" min="1" max="60000"></label>'
+      + '<label class="field">Type<select class="planned-kind"><option value="general">Appliance or circuits</option><option value="ev_charger">EV charger</option><option value="cooling">Air conditioning</option><option value="heat_pump">Heat pump</option></select></label>'
       + '<button type="button" class="quiet" aria-label="Remove this planned load">Remove</button>';
     row.querySelector('.planned-label').value = label;
     row.querySelector('.planned-va').value = va;
+    row.querySelector('.planned-kind').value = kind;
     document.getElementById('planned-rows').append(row);
     syncRow(row);
     return row;
   }
 
   /* A chip fills the next empty row, and adds one while there is room. */
-  function fillNextRow(label, va) {
+  function fillNextRow(label, va, kind = 'general') {
     const empty = plannedRows().find((row) => !row.querySelector('.planned-label').value.trim() && !row.querySelector('.planned-va').value);
     const row = empty || addRow();
     if (!row) return;
     row.querySelector('.planned-label').value = label;
     row.querySelector('.planned-va').value = va;
+    row.querySelector('.planned-kind').value = kind;
     syncRow(row);
   }
 
   function plannedLoads() {
     return plannedRows()
-      .map((row) => ({ label: row.querySelector('.planned-label').value.trim(), va: Number(row.querySelector('.planned-va').value) }))
+      .map((row) => ({ label: row.querySelector('.planned-label').value.trim(), va: Number(row.querySelector('.planned-va').value), kind: row.querySelector('.planned-kind').value }))
       .filter((load) => load.label && load.va);
   }
 
@@ -129,7 +132,7 @@
       });
       document.getElementById('planned-chips').addEventListener('click', (event) => {
         const chip = event.target.closest('button[data-planned]');
-        if (chip) fillNextRow(chip.dataset.planned, chip.dataset.va);
+        if (chip) fillNextRow(chip.dataset.planned, chip.dataset.va, chip.dataset.kind || 'general');
       });
       resetPlanned();
       syncService();

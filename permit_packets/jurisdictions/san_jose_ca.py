@@ -15,6 +15,7 @@ SAN_JOSE = Jurisdiction(
     key="san-jose-ca", name="San Jose", state="CA", known=True,
     no_plan_jobs={'ev_charger': 'https://www.sanjoseca.gov/businesses/development-services-permit-center/start-your-project/electric-vehicle-charging-stations'},
     permit_rules_verified="2026-11-21",
+    ev_load_125_max_service_amps=125,
     who_may_pull="Property owner must submit Form 311 (Owner-Builder Acknowledgement and Verification of Information Form) when signing as Owner-Builder; specific occupancy or rental limits inside Form 311 were not opened.",
     owner_may_file=True,
     portal_url="https://www.sanjoseca.gov/your-government/departments-offices/planning-building-code-enforcement",

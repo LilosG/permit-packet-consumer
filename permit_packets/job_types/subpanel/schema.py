@@ -9,6 +9,8 @@ from permit_packets.core.schemas import HomeLoadsRequest, JobRequestBase
 class SubpanelLoad(BaseModel):
     label: str = Field(min_length=1, max_length=60)
     va: int = Field(ge=1, le=60000)
+    # Where NEC 220.82 counts it: an appliance (B), an EV charger, or new cooling or a heat pump (C).
+    kind: Literal["general", "ev_charger", "cooling", "heat_pump"] = "general"
 
 
 class SubpanelRequest(JobRequestBase):

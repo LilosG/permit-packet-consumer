@@ -97,14 +97,14 @@ _hub(Hub(
         Sheet("Permit Application Data", "The fields for the city's permit form, the scope of work and the inspections to expect."),
         Sheet("Site Plan", "Your parcel on aerial imagery with lot lines, the panel, charger and disconnect marked, the measured wire route and a scale bar.", "02-site-plan"),
         Sheet("Single-Line Diagram", "Meter, main panel, disconnect and charger with conductor sizes, conduit and breaker, plus a conduit schedule and trench detail.", "03-single-line"),
-        Sheet("Load Calculation", "The NEC Article 220 optional dwelling method with the charger added at 100% of nameplate, compared against your service.", "04-load-calc"),
+        Sheet("Load Calculation", "The NEC Article 220 optional dwelling method with the charger counted as the edition directs (general load under 220.82(B); 100% under 2026 120.82(D)), compared against your service.", "04-load-calc"),
         Sheet("Panel Schedule", "A circuit directory with the new breaker marked, ready to field verify and fill in (NEC 408.4)."),
         Sheet("Equipment Data", "Charger, breaker, disconnect and conduit with their listings. <strong>Manufacturer UL cut sheets attached:</strong> skip the manual search. For charger models in our library, the manufacturer's <a href=\"/guides/what-is-an-appliance-cut-sheet-for-electrical-permit/\">cut sheet</a> and UL spec sheet follow this sheet in your packet automatically.", "05-spec-sheet"),
         Sheet("Pre-Submittal Review", "A final checklist: existing loads, trench route, open panel spaces, HOA approval and the code edition."),
     ),
     checks_intro="These are the checks the generator runs on your job and the notes it prints on the sheets.",
     checks=(
-        "Service capacity: the load calculation with the charger at 100%, against your service rating. If you enter a measured peak demand, the check uses NEC 220.87 instead.",
+        "Service capacity: the NEC 220.82 load calculation with the charger included, against your service rating. If you enter a measured peak demand, the check uses NEC 220.87 instead.",
         "Panel spaces: two open breaker spaces are needed for the 2-pole breaker.",
         "Circuit sizing: the breaker is sized at 125% of the continuous charger load, and the conductors must carry it at the 75°C column.",
         "Voltage drop over the measured wire run, flagged when it passes 3%.",
@@ -123,8 +123,8 @@ _hub(Hub(
          "Cities that publish a checklist commonly list a permit application, the charger's specifications, a load calculation, a site plan drawn to scale and a single-line diagram. El Cajon, CA, for example, lists exactly those, plus the NRTL listing mark on the charger.",
          "Usually a site plan, single-line diagram and load calc. See the EV charger page for El Cajon's list."),
         ("How is the charger counted in the load calculation?",
-         "The sample packet adds the charger at 100% of nameplate (48 A at 240 V is 11,520 VA) on the NEC Article 220 optional dwelling method. The breaker is sized separately, at 125% of the continuous load. Confirm the method your city accepts.",
-         "At 100% of nameplate in the load calc; the breaker is sized at 125%."),
+         "The sample packet counts the charger's nameplate (48 A at 240 V is 11,520 VA) with the general loads under NEC 220.82(B); the 2026 NEC adds it at 100% (120.82(D)). The breaker is sized at 125% of the continuous load. Confirm the method your city accepts.",
+         "With the general loads under 220.82(B), or 100% under 2026 120.82(D); the breaker is sized at 125%."),
         ("Does the packet include the charger's data sheet?",
          "Yes for models in our library: the manufacturer's data sheet follows the Equipment Data sheet. For other models, the sheet tells you to attach the manufacturer's data sheet and listing information behind it.",
          "Yes for models in our library, otherwise you attach it."),
@@ -562,7 +562,7 @@ _aud(Audience(
     sections=(
         ("Why check my panel capacity before getting quotes?",
          ("A panel that is near its limit can change the job: it may need a service upgrade before a charger or a hot tub can go in. The load calculation shows the computed load against your service rating, with a pass or fail.",
-          "The sample packet's load calculation, for instance, shows 162.3 A computed on a 200 A service. You see the same kind of result before anyone quotes.")),
+          "The sample packet's load calculation, for instance, shows 133.5 A computed on a 200 A service. You see the same kind of result before anyone quotes.")),
         ("How do I compare electrician quotes fairly?",
          ("Give each electrician the same scope: the job, the panel and equipment locations, the run length and the service size. The packet sets these out on the site plan, single-line diagram and load calculation, so quotes answer the same question.",
           "If one quote includes a service upgrade and another does not, the load calculation shows which assumption the numbers support.")),
@@ -715,7 +715,7 @@ _aud(Audience(
 SAMPLE_SHEETS = (
     ("01-cover", "E-1", "Checklist and Checks", "1000 x 1294", (
         "The city's checklist with the sample's items marked Ready, Open or Check.",
-        "Engineering checks with a result and a status: service capacity (162.3 A on a 200 A service), panel spaces, circuit, conductors and voltage drop.",
+        "Engineering checks with a result and a status: service capacity (133.5 A on a 200 A service), panel spaces, circuit, conductors and voltage drop.",
         "A \"Flagged for your review\" list of items to confirm, including the city's disconnect and trench notes.",
         "The owner-builder title block with a signature line.")),
     ("02-site-plan", "E-3", "Site Plan", "", (
@@ -732,7 +732,7 @@ SAMPLE_SHEETS = (
         "General lighting, small appliance and laundry circuits and the appliances, each with its basis and VA.",
         "The optional dwelling method with the first 10,000 VA at 100% and the remainder at 40%.",
         "The EV charger added at 48 A x 240 V, 100% (11,520 VA).",
-        "A computed load of 162.3 A against the 200 A service, with 37.7 A of spare capacity.")),
+        "A computed load of 133.5 A against the 200 A service, with 66.5 A of spare capacity.")),
     ("05-spec-sheet", "", "Manufacturer Data Sheet (Product Overview)", "", (
         "The charger manufacturer's own data sheet, attached behind the Equipment Data sheet.",
         "Voltage, current output range, terminal and conduit sizes, enclosure rating and agency approvals.")),

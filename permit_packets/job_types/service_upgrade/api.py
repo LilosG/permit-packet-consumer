@@ -56,7 +56,7 @@ def to_job(request: ServiceUpgradeRequest) -> ServiceJob:
         plan = property_plan(request, None)
     return ServiceJob(
         home=HomeLoads(**request.home.model_dump()),
-        planned_loads=tuple(PlannedLoadLine(load.label, load.va) for load in request.planned_loads),
+        planned_loads=tuple(PlannedLoadLine(load.label, load.va, load.kind) for load in request.planned_loads),
         electrodes=tuple(request.electrodes),
         jurisdiction=jurisdiction_by_key(request.jurisdiction_key, request.city, request.state),
         plan=plan,
