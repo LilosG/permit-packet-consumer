@@ -61,8 +61,8 @@ def _at(now: datetime.datetime | None) -> datetime.datetime:
 
 UNLIMITED_REGULAR = 499
 UNLIMITED_INTRO = 399
-UNLIMITED_INTRO_ENDS = datetime.datetime(2026, 12, 7, 19, 0, 0, tzinfo=TZ)
-UNLIMITED_DEADLINE_LABEL = "Mon, Dec 7 at 7 PM PT"
+UNLIMITED_INTRO_ENDS = datetime.datetime(2026, 12, 12, 19, 0, 0, tzinfo=TZ)
+UNLIMITED_DEADLINE_LABEL = "Sat, Dec 12 at 7 PM PT"
 
 
 def unlimited_intro_active(now: datetime.datetime | None = None) -> bool:

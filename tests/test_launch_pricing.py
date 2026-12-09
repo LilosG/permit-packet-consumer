@@ -55,7 +55,7 @@ def test_banner_gone_on_jan_1_2027(client, at):
 def test_banner_mentions_the_bonus_only_in_the_bonus_window(client, at):
     at(NOV_28)
     page = text_of(client.get("/"))
-    assert "72-Hour Offer: 1-Year Unlimited Permit Packets for $399 (goes to $499 Mon, Dec 7 at 7 PM PT) · 30-Day Full Refund Guarantee" in page
+    assert "72-Hour Offer: 1-Year Unlimited Permit Packets for $399 (goes to $499 Sat, Dec 12 at 7 PM PT) · 30-Day Full Refund Guarantee" in page
 
 
 def test_banner_dismissal_is_stored_inside_try_catch():
@@ -202,7 +202,8 @@ def test_no_hardcoded_old_prices_in_the_source():
 
 def test_unlimited_pass_window_and_step_up(client, at):
     during = datetime.datetime(2026, 12, 5, 12, 0, tzinfo=LA)
-    after = datetime.datetime(2026, 12, 8, 12, 0, tzinfo=LA)
+    after = datetime.datetime(2026, 12, 12, 19, 0, 1, tzinfo=LA)
+    assert pricing.unlimited_intro_active(datetime.datetime(2026, 12, 12, 19, 0, tzinfo=LA)) is True
     assert pricing.unlimited_intro_active(during) is True
     assert pricing.unlimited_price(during) == 399
     assert pricing.unlimited_intro_active(after) is False
