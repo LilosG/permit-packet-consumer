@@ -4,10 +4,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
+from permit_packets.core.editions import load_article, nec_year
 from permit_packets.core.checks import Check
 from permit_packets.core.conductors import (
     FEEDER_VOLTS, MAX_FEEDER_VOLTAGE_DROP_PERCENT, Branch, branch_conduit, size_branch, wire_label,
 )
+from permit_packets.core.editions import section
 from permit_packets.core.heat import exposure_flags
 from permit_packets.core.job_inputs import display_number
 from permit_packets.core.load_calculation import HomeLoads, LoadCalculation, calculate_load
@@ -125,12 +127,13 @@ def build_generator_packet(job: GeneratorJob) -> GeneratorPacket:
         job = replace(job, terminals_75c=False)
         notes.append("UF-B cable conductors are sized at the 60\N{DEGREE SIGN}C column (340.80).")
 
-    load = calculate_load(job.home, service_amps=job.service_amps, volts=FEEDER_VOLTS)
+    load = calculate_load(job.home, service_amps=job.service_amps, volts=FEEDER_VOLTS, edition=nec_year(job.jurisdiction))
     breaker = job.inlet_amps
     design_load = min(job.generator_amps, breaker * 0.8)
+    # A 150 or 200 A whole-home transfer feeder runs past #1 copper, up to 350 kcmil.
     branch = size_branch(
         breaker=breaker, load_amps=design_load, run_ft=job.run_ft,
-        terminals_75c=job.terminals_75c, ambient_f=job.design_ambient_f,
+        terminals_75c=job.terminals_75c, ambient_f=job.design_ambient_f, largest="350",
     )
     if job.wiring == "cable":
         conduit = None
@@ -143,21 +146,27 @@ def build_generator_packet(job: GeneratorJob) -> GeneratorPacket:
         conduit = branch_conduit(branch, 3, job.wiring)
         raceway_text = f"{conduit} {job.wiring}"
 
-    neutral_ok = job.transfer_type != "interlock" or job.neutral_type == "floating"
-    neutral_msg = (
-        "Switched-neutral transfer equipment (NEC 250.30)"
-        if job.transfer_type != "interlock"
-        else ("Floating-neutral generator paired with 2-pole interlock (NEC 250.30)"
-              if neutral_ok else "Bonded-neutral generator requires a 3-pole switched-neutral transfer switch (250.30)")
-    )
+    # An interlock or a solid-neutral transfer switch leaves the generator neutral tied to the service neutral, so the
+    # generator must not bond neutral to ground. A bonded-neutral generator is a separately derived system and needs a
+    # transfer switch that switches the neutral (250.30); an interlock can't do that.
+    interlock = job.transfer_type == "interlock"
+    neutral_ok = job.neutral_type == "floating" or not interlock
+    if job.neutral_type == "floating":
+        neutral_msg = ("Floating-neutral generator with a 2-pole interlock (NEC 250.30 does not apply)" if interlock else
+                       "Floating-neutral generator with a solid-neutral transfer switch (NEC 250.30 does not apply)")
+    elif interlock:
+        neutral_msg = "Bonded-neutral generator requires a 3-pole switched-neutral transfer switch (250.30)"
+    else:
+        neutral_msg = ("Bonded-neutral generator: the transfer switch must switch the neutral, making the generator a "
+                       "separately derived system grounded per NEC 250.30. Confirm the switch is 3-pole")
     spaces_ok = job.open_breaker_spaces >= job.spaces_needed
     checks: list[Check] = [
-        Check("Transfer & interlock (NEC 702.5)", f"{TRANSFER_LABELS[job.transfer_type].capitalize()}, {breaker} A", True),
+        Check("Transfer & interlock (NEC 702.5)", f"{TRANSFER_LABELS[job.transfer_type][0].upper()}{TRANSFER_LABELS[job.transfer_type][1:]}, {breaker} A", True),
         Check("Neutral & grounding (NEC 250.30)", neutral_msg, neutral_ok),
         Check("Panel spaces", f"{job.open_breaker_spaces} open, {job.spaces_needed} needed", spaces_ok),
         Check(
             "Conductors",
-            f"3 #{branch.wire.size} Cu + #{branch.egc} EGC, {branch.wire.ampacity(job.terminals_75c)} A at {75 if job.terminals_75c else 60}{DEGREE}C",
+            f"3 {wire_label(branch.wire.size)} Cu + {wire_label(branch.egc)} EGC, {branch.wire.ampacity(job.terminals_75c)} A at {75 if job.terminals_75c else 60}{DEGREE}C",
             True,
         ),
         Check("Voltage drop", f"{branch.vd_volts:.1f} V, {branch.vd_percent:.1f}% over {job.run_ft} ft",
@@ -166,8 +175,17 @@ def build_generator_packet(job: GeneratorJob) -> GeneratorPacket:
     if conduit:
         checks.append(Check("Conduit fill", f"4 wires in {raceway_text}, 40% fill", True))
     if job.transfer_type == "automatic_transfer_switch":
-        ats_ok = load.computed_amps <= breaker
-        checks.append(Check("ATS load capacity (NEC 702.4)", f"{load.computed_amps:.1f} A home demand vs {breaker} A ATS", ats_ok))
+        # With automatic transfer the generator must carry the full load it picks up, calculated by Article 220,
+        # unless an energy management system limits it (702.4). The ATS rating is not the test.
+        rule = section(job.jurisdiction, "standby_automatic")
+        capacity_ok = load.computed_amps <= job.generator_amps
+        checks.append(Check(
+            f"Generator capacity (NEC {rule})",
+            f"{load.computed_amps:.1f} A calculated home load vs {display_number(job.generator_kw)} kW generator "
+            f"({job.generator_amps:g} A at 240 V)" + ("" if capacity_ok else
+            ": size the generator for the whole load, or add an energy management system that limits what it "
+            "picks up (750.30)"),
+            capacity_ok))
     checks += [
         interrupting_rating_check(job),
         panel_schedule_check(job),
@@ -178,6 +196,8 @@ def build_generator_packet(job: GeneratorJob) -> GeneratorPacket:
 
     flags = ["Confirm UL listing of the interlock kit or transfer switch for the exact panel model (NEC 702.5)."]
     flags += notes
+    if not interlock and job.neutral_type == "bonded":
+        flags.append("Bonded-neutral generator: confirm the transfer switch is 3-pole and switches the neutral (250.30).")
     flags.append("Install permanent backup-power warning plaque at the service entrance and meter (NEC 702.7).")
     if job.trench_ft:
         flags.append(f"Call 811 before trenching. Confirm {BURIAL_COVER_IN} in of cover for PVC (300.5).")

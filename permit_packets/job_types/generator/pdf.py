@@ -380,7 +380,7 @@ def render_generator_packet_pdf(packet: GeneratorPacket) -> bytes:
     ] + heat_block(packet.branch.heat, jurisdiction))
     load_sec = load_page(
         packet.load,
-        method=f"Optional dwelling method, {jurisdiction.code_name} 220.82 (NEC Article 702 standby load review).",
+        method=f"Optional dwelling method, {jurisdiction.code_name} {packet.load.article}.82 (NEC Article 702 standby load review).",
         service_rows=[("Existing service", f"{job.service_amps} A"), ("Generator capacity", f"{display_number(job.generator_kw)} kW ({display_number(job.generator_amps)} A)")],
     )
     rows = existing_rows(job.existing_circuits)

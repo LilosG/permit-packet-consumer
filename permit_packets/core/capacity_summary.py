@@ -18,6 +18,7 @@ from permit_packets.core.layout import SHEETS, content_w, use_sheet
 from permit_packets.core.pdf_base import (
     BODY, CELL, CELL_BOLD, H1, H2, SMALL, _heads, _p, _table, build_document, use_blank_area)
 from permit_packets.core.title_block import REPORT_SET, SET_NUMBERS, TitleBlock
+from permit_packets.core.editions import load_article
 from permit_packets.jurisdictions import jurisdiction_by_key
 
 STEM = "00-panel-capacity-summary"
@@ -25,7 +26,7 @@ TITLE = "Panel Capacity Summary"
 PASS_VERDICT = "Your panel can take this job"
 FAIL_VERDICT = "Your panel does not have room for this job as entered"
 OPTIONS = (
-    "Enter 12 months of utility peak-demand data to use the NEC 220.87 measured-demand method, which often shows more room",
+    "Enter 12 months of utility peak-demand data to use the NEC {article}.87 measured-demand method, which often shows more room",
     "A load management device",
     "A service upgrade (our panel upgrade packet covers it)",
 )
@@ -74,8 +75,15 @@ def job_label(job_type: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+def _article(payload: dict) -> str:
+    """220, or 120 where the city enforces the 2026 NEC."""
+    city = jurisdiction_by_key(payload.get("jurisdiction_key"), payload.get("city"), payload.get("state"))
+    return load_article(city)
+
+
 def method_label(payload: dict) -> str:
-    return "NEC 220.87 measured demand" if payload.get("peak_demand_kw") else "NEC 220.82 optional method"
+    article = _article(payload)
+    return f"NEC {article}.87 measured demand" if payload.get("peak_demand_kw") else f"NEC {article}.82 optional method"
 
 
 def summary_pdf(payload: dict, body: dict) -> bytes:
@@ -116,7 +124,7 @@ def summary_pdf(payload: dict, body: dict) -> bytes:
     ]
     if not ok:
         story += [Spacer(1, 12), _p("Your options", H2)]
-        story += [_p(f"{index}. {text}.", BODY) for index, text in enumerate(OPTIONS, 1)]
+        story += [_p(f"{index}. {text.format(article=_article(payload))}.", BODY) for index, text in enumerate(OPTIONS, 1)]
     sheet = SHEETS["letter"]
     token = SET_NUMBERS.set(REPORT_SET)
     try:

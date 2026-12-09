@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
+from permit_packets.core.editions import nec_year
 from permit_packets.core.heat import exposure_flags
 from permit_packets.core.panel_data import gec_check, interrupting_rating_check, panel_flags
 from permit_packets.core.panel_schedule import ExistingCircuit, MISSING_FLAG, panel_schedule_check
@@ -25,6 +26,7 @@ from permit_packets.core.load_calculation import (
     LoadCalculation,
     LoadLine,
     calculate_load,
+    capacity_result,
 )
 from permit_packets.core.property_plan import PropertyPlan
 from permit_packets.core.raceways import above_ground, outdoor_cable
@@ -174,7 +176,7 @@ def _flags(job: ApplianceJob, load: LoadCalculation, branch: Branch, notes: tupl
     if load.computed_amps > job.service_amps:
         flags.append(
             f"The service is over capacity by {-load.spare_amps:.1f} A. Options are load management, "
-            "a service upgrade, or 12 months of utility demand data (220.87)."
+            f"a service upgrade, or 12 months of utility demand data ({load.article}.87)."
         )
     if branch.upsized:
         flags.append(
@@ -256,6 +258,7 @@ def build_appliance_packet(job: ApplianceJob) -> AppliancePacket:
         service_amps=job.service_amps,
         added_loads=[LoadLine(label, f"{display_amps(load_amps)} A x {FEEDER_VOLTS} V, 100%", round(load_amps * FEEDER_VOLTS))],
         volts=FEEDER_VOLTS,
+        edition=nec_year(job.jurisdiction),
     )
     if job.is_hvac:
         minimum = _smallest_breaker(job.mca)
@@ -286,9 +289,7 @@ def build_appliance_packet(job: ApplianceJob) -> AppliancePacket:
         breaker_check = Check(
             "Breaker", f"{breaker} A for a {display_amps(load_amps)} A {kind} load", breaker >= minimum)
     checks = [
-        Check("Service capacity",
-              f"{load.computed_amps:.1f} A computed on the {job.service_amps} A service",
-              load.computed_amps <= job.service_amps),
+        Check("Service capacity", *capacity_result(load, f"the {job.service_amps} A service")),
         Check("Panel spaces", f"{job.open_breaker_spaces} open, {SPACES_NEEDED} needed",
               job.open_breaker_spaces >= SPACES_NEEDED),
         breaker_check,

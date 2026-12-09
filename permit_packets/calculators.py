@@ -1,8 +1,8 @@
 """The public calculators. Sizing and load numbers come from the same functions the packet generator calls
 (build_ev_packet, calculate_load, size_circuit, size_branch, size_feeder). This module parses inputs and lays
 the results out as rows for the page and the JSON endpoint. It also holds the guardrails that only the
-calculators apply (220.82 heating selections, busbar and burial-depth cases, Schedule 80 fill); the core modules,
-and so the packets, don't have them."""
+calculators apply (busbar and burial-depth cases, Schedule 80 fill); the core modules, and so the packets, don't
+have them. The 220.82(C) heating selections come from the core and are shared with the packets."""
 from __future__ import annotations
 
 import math
@@ -13,7 +13,7 @@ from permit_packets.core.conductors import (
     COPPER_75C, SERVICE_CONDUIT_FILL_SQ_IN, SMALL_GROUND_AREA_SQ_IN, STANDARD_BREAKERS, branch_conduit,
     feeder_conduit, size_branch, size_feeder, solar_fits, wire_label,
 )
-from permit_packets.core.load_calculation import HomeLoads, calculate_load
+from permit_packets.core.load_calculation import SUPPLEMENTAL_HEAT_FACTOR, HomeLoads, calculate_load, heating_demand
 from permit_packets.job_types.ev_charger.calc import (
     CHARGER_SIZES, DISCONNECT_REQUIRED_ABOVE_AMPS, VOLTS, EvJob, build_ev_packet, largest_charger_that_fits)
 
@@ -93,7 +93,6 @@ def parse(fields: tuple[Field, ...], params: dict) -> tuple[dict, list[str]]:
 HIRING_PATH = "/for/homeowners-hiring-an-electrician/"
 MIN_220_82_SERVICE_AMPS = 100
 RESISTANCE_HEAT_FACTOR = {1: 0.65, 2: 0.40}  # 220.82(C): space heat by number of separately controlled units
-SUPPLEMENTAL_HEAT_FACTOR = 0.65  # 220.82(C): a heat pump's supplemental heat
 
 
 def _guidance(job: str, summary: str, options: list[str]) -> dict:
@@ -101,45 +100,63 @@ def _guidance(job: str, summary: str, options: list[str]) -> dict:
         [HIRING_PATH, "Getting ready to hire an electrician"], [f"/start/?job={job}&role=diy", "Start a permit packet"]]}
 
 
+HEATING_TYPES = {0: "full", 1: "resistance_1_3", 2: "resistance_4_plus"}
+
+
 def heating_load(v: dict) -> tuple[float, list[str]]:
-    """The heating VA to compare with cooling under 220.82(C), and notes saying how it was figured."""
+    """The heating VA to compare with cooling under 220.82(C), from the same rule the packets use, and notes
+    saying how it was figured."""
     heat, kind = v.get("heating_va", 0), v.get("heating_type", 0)
     supp, locked_out = v.get("supplemental_va", 0), v.get("heat_lockout", 0) == 1
+    if supp and kind != 0:
+        raise ValueError("Backup heat applies to a heat pump. Pick the heat pump heating type, or enter 0 backup heat.")
+    if supp and not heat:
+        raise ValueError("Enter the heat pump compressor VA in the electric heating field along with its backup heat.")
+    value, _ = heating_demand(_home_loads(v))
     if supp:
-        if kind != 0:
-            raise ValueError("Backup heat applies to a heat pump. Pick the heat pump heating type, or enter 0 backup heat.")
-        if not heat:
-            raise ValueError("Enter the heat pump compressor VA in the electric heating field along with its backup heat.")
         backup = supp * SUPPLEMENTAL_HEAT_FACTOR
         if locked_out:
-            return max(heat, backup), [
+            return value, [
                 f"Heat pump with backup heat that can't run with the compressor (220.82(C)): the larger of the "
                 f"compressor at 100% ({heat:,.0f} VA) and the backup heat at 65% ({backup:,.0f} VA)."]
-        return heat + backup, [
+        return value, [
             f"Heat pump with backup heat (220.82(C)): compressor at 100% ({heat:,.0f} VA) plus backup heat at 65% "
             f"({backup:,.0f} VA). Enter the compressor as heating even if it is also the cooling unit."]
     if kind and heat:
         factor = RESISTANCE_HEAT_FACTOR[kind]
-        return heat * factor, [
+        return value, [
             f"Resistance space heat counted at {factor:.0%} of {heat:,.0f} VA (220.82(C)), based on the number of "
             "separately controlled units you picked. Electric thermal storage and other heat that runs at full "
             "nameplate continuously must be counted at 100%."]
-    return heat, []
+    return value, []
 
 
-def _home(v: dict) -> HomeLoads:
+def _home_loads(v: dict) -> HomeLoads:
     return HomeLoads(
         square_feet=v["sq_ft"], range_va=v.get("range_va", 0), dryer_va=v.get("dryer_va", 0),
-        water_heater_va=v.get("water_heater_va", 0), heating_va=heating_load(v)[0],
+        water_heater_va=v.get("water_heater_va", 0), heating_va=v.get("heating_va", 0),
+        heating_type=HEATING_TYPES[v.get("heating_type", 0)], supplemental_va=v.get("supplemental_va", 0),
+        heat_lockout=v.get("heat_lockout", 0) == 1,
         cooling_va=v.get("cooling_va", 0), hot_tub_or_pool_va=v.get("hot_tub_or_pool_va", 0),
         other_va=v.get("other_va", 0))
 
 
+def _home(v: dict) -> HomeLoads:
+    heating_load(v)  # raises on inputs 220.82(C) can't use
+    return _home_loads(v)
+
+
 def _packet_prefill(v: dict) -> dict:
-    """The packet builder has one heating field, counted at 100%. Hand it the larger of the nameplate and the
-    220.82(C) figure, so the packet never counts less heating than this result did."""
-    effective = math.ceil(heating_load(v)[0])
-    return {"heating_va": effective} if effective > v.get("heating_va", 0) else {}
+    """The heating selections in the packet builder's own terms: it applies the same 220.82(C) rule, so nothing is
+    counted differently there."""
+    if not v.get("heating_va"):
+        return {}
+    carried = {"heating_va": v["heating_va"], "heating_type": HEATING_TYPES[v.get("heating_type", 0)]}
+    if v.get("supplemental_va"):
+        carried["supplemental_va"] = v["supplemental_va"]
+        if v.get("heat_lockout", 0) == 1:
+            carried["heat_lockout"] = 1
+    return carried
 
 
 def _load_rows(load) -> list[list[str]]:
@@ -446,7 +463,7 @@ def solar_120_rule(v: dict) -> dict:
         "headline": f"{'PASS' if fits else 'FAIL'}: {actual_total:g} A combined vs {max_total} A max allowed ({bus} A bus x {percent}%)."
                     + (" Check the breaker ratings." if problems else ""),
         "rows": rows, "fits": fits, "max_pv_allowed": max_pv_allowed,
-        "nec": ["705.12(B)(3)(2)", "705.11", "408.36"], "notes": notes, "guidance": guidance,
+        "nec": ["705.12(B)", "705.11", "408.36"], "notes": notes, "guidance": guidance,
     }
 
 
@@ -511,7 +528,7 @@ NEC_TEXT.update({
     "250.30": "Grounding for a separately derived system, where the transfer equipment switches the neutral.",
     "705.11": "Supply-side (line-side) connection of a power source.",
     "408.36": "Overcurrent protection of panelboards; backfed plug-in breakers must be secured.",
-    "705.12(B)(3)(2)": "Main breaker plus solar PV breaker may not exceed 120% of the panel busbar rating.",
+    "705.12(B)": "Busbar rule for a power source: with the solar breaker at the far end, the main breaker plus 125% of the inverter output current may not exceed 120% of the busbar rating (705.12(B)(2) in the 2023 NEC, 705.12(B)(3)(2) in the 2020 NEC).",
     "680.44": "GFCI protection is required for spa and hot tub outlets and circuits.",
     "680.13": "Maintenance disconnect must be accessible, within sight, and at least 5 ft from the spa.",
 })

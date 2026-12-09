@@ -15,7 +15,7 @@ Electrode = Literal["rods", "concrete_encased", "water_pipe"]
 
 # NEC 310.12: a dwelling service conductor may be sized at 83% of the service rating.
 SERVICE_CONDUCTOR_FACTOR = 0.83
-# NEC 705.12(B)(3)(2): the main plus the PV breaker may total 120% of the bus.
+# NEC 705.12(B) 120% rule (2023: 705.12(B)(2); 2020: 705.12(B)(3)(2)): the main plus the power sources may total 120% of the bus.
 BUS_BACKFEED_FACTOR = 1.2
 SERVICE_CONDUCTORS_IN_CONDUIT = 3  # two hots and a full-size neutral
 
@@ -140,7 +140,8 @@ def conduit_with_egc(conductor: Conductor, egc: str, conduit_type: str) -> str:
 
 
 def solar_fits(bus_amps: int, main_amps: int, pv_breaker_amps: int) -> bool:
-    """NEC 705.12(B)(3)(2): main plus PV breaker within 120% of the bus, PV breaker at the far end."""
+    """NEC 705.12(B) 120% rule: main plus the power sources (125% of inverter output, or the PV breaker standing in
+    for it) within 120% of the bus, PV breaker at the far end."""
     if main_amps > bus_amps:
         return False
     return main_amps + pv_breaker_amps <= BUS_BACKFEED_FACTOR * bus_amps
@@ -282,6 +283,13 @@ BRANCH_COPPER = tuple(BranchConductor(*row) for row in (
     ("3", 85, 100, 52620, 0.0973),
     ("2", 95, 115, 66360, 0.1158),
     ("1", 110, 130, 83690, 0.1562),
+    ("1/0", 125, 150, 105600, 0.1855),
+    ("2/0", 145, 175, 133100, 0.2223),
+    ("3/0", 165, 200, 167800, 0.2679),
+    ("4/0", 195, 230, 211600, 0.3237),
+    ("250", 215, 255, 250000, 0.3970),
+    ("300", 240, 285, 300000, 0.4608),
+    ("350", 260, 310, 350000, 0.5242),
 ))
 # NEC 240.4(D): the largest breaker allowed on small copper conductors.
 SMALL_CONDUCTOR_LIMIT = {"14": 15, "12": 20, "10": 30}
@@ -299,14 +307,19 @@ class Branch:
     heat: HeatCalc | None = None
 
 
+def _sizes_up_to(largest: str) -> tuple[BranchConductor, ...]:
+    return BRANCH_COPPER[:next(i for i, w in enumerate(BRANCH_COPPER) if w.size == largest) + 1]
+
+
 def _branch_start(
     breaker: int, terminals_75c: bool, hvac_mca: float | None, ambient_f: int | None = None,
+    largest: str = LARGEST_BRANCH_SIZE,
 ) -> BranchConductor:
     """The smallest wire for the circuit before voltage drop. A non-HVAC wire must carry the
     breaker and be allowed on it (NEC 240.4(D)); an HVAC wire carries the MCA (240.4(G), 440)."""
     carries = hvac_mca if hvac_mca is not None else breaker
     column = 75 if terminals_75c else 60
-    for wire in BRANCH_COPPER:
+    for wire in _sizes_up_to(largest):
         if not survives(wire.size, "copper", ambient_f, cap_a=wire.ampacity(terminals_75c),
                         cap_column=column, carries_a=carries):
             continue
@@ -315,8 +328,8 @@ def _branch_start(
                 return wire
         elif wire.ampacity(terminals_75c) >= breaker and breaker <= SMALL_CONDUCTOR_LIMIT.get(wire.size, breaker):
             return wire
-    column = 75 if terminals_75c else 60
-    raise ValueError(f"no copper size up to #1 carries a {breaker} A circuit at the {column}\N{DEGREE SIGN}C column")
+    raise ValueError(f"no copper size up to {wire_label(largest)} carries a {breaker} A circuit at the "
+                     f"{column}\N{DEGREE SIGN}C column")
 
 
 def _branch_egc(breaker: int, start: BranchConductor, chosen: BranchConductor) -> str:
@@ -333,16 +346,17 @@ def _branch_egc(breaker: int, start: BranchConductor, chosen: BranchConductor) -
 
 def size_branch(
     *, breaker: int, load_amps: float, run_ft: float, terminals_75c: bool, hvac_mca: float | None = None,
-    ambient_f: int | None = None,
+    ambient_f: int | None = None, largest: str = LARGEST_BRANCH_SIZE,
 ) -> Branch:
     """Start at the smallest wire the breaker (or HVAC MCA) allows, then step up until voltage
-    drop at the load is within 3%, up to #1."""
-    start = _branch_start(breaker, terminals_75c, hvac_mca, ambient_f)
+    drop at the load is within 3%, up to `largest` (#1 for an appliance circuit)."""
+    start = _branch_start(breaker, terminals_75c, hvac_mca, ambient_f, largest)
     chosen = start
-    for wire in BRANCH_COPPER[BRANCH_COPPER.index(start):]:
+    sizes = _sizes_up_to(largest)
+    for wire in sizes[sizes.index(start):]:
         chosen = wire
         drop = 2 * COPPER_K * load_amps * run_ft / wire.circular_mils
-        if drop / FEEDER_VOLTS * 100 <= MAX_FEEDER_VOLTAGE_DROP_PERCENT or wire.size == LARGEST_BRANCH_SIZE:
+        if drop / FEEDER_VOLTS * 100 <= MAX_FEEDER_VOLTAGE_DROP_PERCENT or wire.size == largest:
             break
     drop = 2 * COPPER_K * load_amps * run_ft / chosen.circular_mils
     return Branch(

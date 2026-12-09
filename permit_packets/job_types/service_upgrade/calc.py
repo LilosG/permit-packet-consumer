@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
+from permit_packets.core.editions import load_article, nec_year
 from permit_packets.core.heat import HeatCalc, exposure_flags, heat_calc
 from permit_packets.core.panel_data import gec_check, interrupting_rating_check, panel_flags
 from permit_packets.core.panel_schedule import ExistingCircuit, MISSING_FLAG, panel_schedule_check
@@ -28,6 +29,7 @@ from permit_packets.core.load_calculation import (
     LoadCalculation,
     LoadLine,
     calculate_load,
+    capacity_result,
 )
 from permit_packets.core.property_plan import PropertyPlan
 from permit_packets.core.panel_model import service_panel_check
@@ -238,8 +240,10 @@ def _flags(job: ServiceJob, gecs: dict[str, str], notes: tuple[str, ...] = ()) -
 
 def build_service_packet(job: ServiceJob) -> ServicePacket:
     added = [LoadLine(planned.label, PLANNED_LOAD_BASIS, planned.va) for planned in job.planned_loads]
-    load = calculate_load(job.home, service_amps=job.new_service_amps, added_loads=added, volts=VOLTS)
-    existing_load = calculate_load(job.home, service_amps=job.existing_service_amps, added_loads=added, volts=VOLTS)
+    edition = nec_year(job.jurisdiction)
+    load = calculate_load(job.home, service_amps=job.new_service_amps, added_loads=added, volts=VOLTS, edition=edition)
+    existing_load = calculate_load(job.home, service_amps=job.existing_service_amps, added_loads=added, volts=VOLTS,
+                                   edition=edition)
     conductor = service_conductor(job.new_service_amps, job.material, job.design_ambient_f)
     gecs = {
         electrode: gec_size(conductor, job.material, electrode)
@@ -270,9 +274,7 @@ def build_service_packet(job: ServiceJob) -> ServicePacket:
     )
     conductor_check = "Feeder conductors, meter-main to panel" if feeder_egc else "Service conductors"
     checks = [
-        Check("Service capacity",
-              f"{load.computed_amps:.1f} A computed on the new {job.new_service_amps} A service",
-              load.computed_amps <= job.new_service_amps),
+        Check("Service capacity", *capacity_result(load, f"the new {job.new_service_amps} A service")),
         Check(conductor_check,
               f"{wire_label(conductor.size)} {metal} THWN-2, {conductor.ampacity_75c} A at 75\N{DEGREE SIGN}C, "
               f"for {job.new_service_amps} A x 83% = {required:.1f} A (310.12)",

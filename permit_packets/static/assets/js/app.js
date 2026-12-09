@@ -781,7 +781,10 @@
     if (data.get('sheet_size')) job.sheet_size = data.get('sheet_size');
     if (current.uses_home_loads) {
       job.home = {};
-      $$('[data-home]').forEach((input) => { job.home[input.name] = Number(input.value); });
+      $$('[data-home]').forEach((input) => {
+        const kind = input.dataset.homeKind;
+        job.home[input.name] = kind === 'text' ? input.value : kind === 'check' ? input.checked : Number(input.value);
+      });
     }
     if (!property) return { ...job, address: SAMPLE.address, jurisdiction_key: SAMPLE.jurisdiction_key };
     const planFields = typeModule().planFields

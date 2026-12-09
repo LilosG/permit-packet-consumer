@@ -563,7 +563,7 @@ def _load(packet: ServicePacket) -> list:
     )
     return load_page(
         load,
-        method=f"Optional dwelling method, {job.jurisdiction.code_name} 220.82, with planned loads added at 100% "
+        method=f"Optional dwelling method, {job.jurisdiction.code_name} {load.article}.82, with planned loads added at 100% "
                f"of nameplate, on the new {job.new_service_amps} A service. Confirm the method the city accepts.",
         service_rows=[
             ("New service", f"{job.new_service_amps} A"),

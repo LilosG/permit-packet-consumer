@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from permit_packets.core.editions import nec_year
 from permit_packets.core.checks import Check
 from permit_packets.core.heat import exposure_flags
 from permit_packets.core.panel_data import gec_check, interrupting_rating_check, panel_flags
@@ -17,6 +18,7 @@ from permit_packets.core.load_calculation import (
     LoadCalculation,
     LoadLine,
     calculate_load,
+    capacity_result,
 )
 from permit_packets.core.property_plan import PropertyPlan
 
@@ -109,19 +111,19 @@ def _flags(job: EvJob, load: LoadCalculation, circuit: Circuit, disconnect: int 
     flags = ["Check the existing loads against the home. They drive the service result."]
     if measured:
         flags.append("Attach the demand report (12 months from the utility, or the 30-day recording) "
-                     "behind the load calculation (220.87).")
+                     f"behind the load calculation ({load.article}.87).")
         if load.computed_amps > job.service_amps and measured.fits:
-            flags.append(f"The 220.82 calculation shows {load.computed_amps:.1f} A; this packet relies on "
-                         "measured demand (220.87). Confirm the city accepts it.")
+            flags.append(f"The {load.article}.82 calculation shows {load.computed_amps:.1f} A; this packet relies on "
+                         f"measured demand ({load.article}.87). Confirm the city accepts it.")
         if job.has_solar:
             flags.append("This home has solar. The 2023 NEC limits using demand data where solar or peak "
-                         "shaving masks the load (220.87). Confirm with the city.")
+                         f"shaving masks the load ({load.article}.87). Confirm with the city.")
     if load.computed_amps > job.service_amps and not (measured and measured.fits):
         fits = largest_charger_that_fits(load, charger_va)
         option = f"A {fits} A charger fits this service" if fits else "No common charger size fits this service"
         flags.append(
             f"The service is over capacity by {-load.spare_amps:.1f} A. {option}. Other options are "
-            "load management, a service upgrade, or 12 months of utility demand data (220.87)."
+            f"load management, a service upgrade, or 12 months of utility demand data ({load.article}.87)."
         )
     elif load.percent_of_service >= HIGH_SERVICE_USE_PERCENT:
         flags.append(
@@ -181,8 +183,10 @@ def build_ev_packet(job: EvJob) -> EvPacket:
     load = calculate_load(
         job.home,
         service_amps=job.service_amps,
-        added_loads=[LoadLine("EV charger", f"{job.charger_amps} A x {VOLTS} V, 100%", charger_va)],
+        added_loads=[LoadLine("EV charger", f"{job.charger_amps} A x {VOLTS} V, 100%"
+                              + (" (120.82(D))" if (nec_year(job.jurisdiction) or 0) >= 2026 else ""), charger_va)],
         volts=VOLTS,
+        edition=nec_year(job.jurisdiction),
     )
     circuit = size_circuit(job.charger_amps, job.run_ft, continuous=True, volts=VOLTS, ambient_f=job.design_ambient_f)
     disconnect = (
@@ -196,11 +200,10 @@ def build_ev_packet(job: EvJob) -> EvPacket:
         if job.peak_demand_kw else None
     )
     capacity = (
-        Check("Service capacity", f"{measured.amps:.1f} A by measured demand (220.87) on a {job.service_amps} A service",
+        Check("Service capacity", f"{measured.amps:.1f} A by measured demand ({load.article}.87) on a {job.service_amps} A service",
               measured.fits)
         if measured else
-        Check("Service capacity", f"{load.computed_amps:.1f} A computed on a {job.service_amps} A service",
-              load.computed_amps <= job.service_amps)
+        Check("Service capacity", *capacity_result(load, f"a {job.service_amps} A service"))
     )
     checks = [
         capacity,

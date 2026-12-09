@@ -7,6 +7,7 @@ from reportlab.lib.units import inch
 from reportlab.platypus import Flowable, Spacer
 
 from permit_packets.core.conductors import BUS_BACKFEED_FACTOR, wire_label
+from permit_packets.core.editions import section
 from permit_packets.core.equipment import attach_data_sheets, find_equipment
 from permit_packets.core.job_inputs import display_number
 from permit_packets.core.panel_data import checklist_row as panel_row, one_line_data, panel_header
@@ -54,6 +55,32 @@ def _egc(packet: SolarStoragePacket) -> str:
 
 def _wire_text(packet: SolarStoragePacket) -> str:
     return f"3 {_size(packet)} Cu THWN-2 + {_egc(packet)} EGC"
+
+
+def _circuit_wires(circuit) -> str:
+    return f"3 {wire_label(circuit.branch.wire.size)} Cu THWN-2 + {wire_label(circuit.branch.egc)} EGC"
+
+
+def _backfeed_text(packet: SolarStoragePacket) -> str:
+    """The backfed breakers: '40 A', or '40 A PV + 30 A battery' for an AC-coupled system."""
+    if len(packet.circuits) > 1:
+        return " + ".join(f"{c.breaker} A {'battery' if 'Battery' in c.label else 'PV'}" for c in packet.circuits)
+    return f"{packet.breaker} A"
+
+
+def _source_text(packet: SolarStoragePacket) -> str:
+    """What the busbar rule counts for the sources."""
+    job = packet.job
+    if job.inverter_output_amps:
+        return (f"{display_number(job.source_amps)} A ({display_number(job.inverter_output_amps)} A inverter "
+                "output x 125%)")
+    return f"{_backfeed_text(packet)} backfeed breaker(s)"
+
+
+def _output_current(packet: SolarStoragePacket) -> str:
+    """The rated AC output current for the interconnection label (690.54): the inverters' output, never the breaker."""
+    amps = packet.job.inverter_output_amps
+    return f"{display_number(amps)} A" if amps else "____ A"
 
 
 class SitePlan(Flowable):
@@ -109,7 +136,7 @@ class SitePlan(Flowable):
         ess_txt = f" + {display_number(job.battery_kwh)} kWh ESS" if job.battery_kwh > 0 else ""
         for i, (col, txt) in enumerate([
             (INK, f"Main panel, {job.bus_amps} A bus / {job.effective_main_amps} A main"),
-            (GREEN, f"PV inverter{ess_txt} ({self.packet.breaker} A)"),
+            (GREEN, f"PV inverter{ess_txt} ({_backfeed_text(self.packet)} backfeed)"),
         ]):
             c.setFillColor(col)
             c.rect(lx, ly - i * 16, 8, 8, stroke=0, fill=1)
@@ -156,9 +183,10 @@ class OneLine(Flowable):
         if job.jurisdiction.utility_short:
             meter_lines.append(job.jurisdiction.utility_short)
         box(xs[0], "UTILITY METER", meter_lines)
-        box(xs[1], "MAIN PANEL", [f"{job.bus_amps} A bus / {job.effective_main_amps} A main", f"{packet.breaker} A backfeed", "Opposite end of bus"], SOFT)
+        box(xs[1], "MAIN PANEL", [f"{job.bus_amps} A bus / {job.effective_main_amps} A main", f"{_backfeed_text(packet)} backfeed", "Opposite end of bus"], SOFT)
         ess_line = f"{display_number(job.battery_kwh)} kWh UL 9540 ESS" if job.battery_kwh > 0 else "NEC 690.12 Rapid Shutdown"
-        box(xs[2], "SOLAR PV / ESS", [f"{display_number(job.pv_kw_dc)} kW DC Array", ess_line, f"{packet.breaker} A AC Output"])
+        box(xs[2], "SOLAR PV / ESS", [f"{display_number(job.pv_kw_dc)} kW DC Array", ess_line,
+                                      f"AC output {_output_current(packet)}"])
         from permit_packets.core.cad import cad_symbol
         cad_symbol(c, "SYM-METER", xs[0] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="M")
         cad_symbol(c, "SYM-PANEL", xs[1] + box_w - 10, mid + box_h / 2 - 10, 6.5, label="P")
@@ -172,10 +200,15 @@ class OneLine(Flowable):
         label_x = (xs[1] + box_w + xs[2]) / 2
         c.setFillColor(INK)
         c.setFont("Helvetica-Bold", 7.2)
-        c.drawCentredString(label_x, mid + 25, f"{packet.breaker} A, 2-pole")
+        c.drawCentredString(label_x, mid + 25, f"{_backfeed_text(packet)}, 2-pole")
         c.setFont("Helvetica", 6.8)
-        c.drawCentredString(label_x, mid + 15, _wire_text(packet))
-        c.drawCentredString(label_x, mid - 12, f"in {packet.raceway_text}")
+        if len(packet.circuits) > 1:
+            for row, circuit in enumerate(packet.circuits):
+                c.drawCentredString(label_x, mid + 15 - row * 9, f"{circuit.breaker} A: {_circuit_wires(circuit)}")
+        else:
+            c.drawCentredString(label_x, mid + 15, _wire_text(packet))
+        c.drawCentredString(label_x, mid - 12, f"{'each in its own ' if len(packet.circuits) > 1 else 'in '}"
+                                               f"{packet.raceway_text}")
         c.drawCentredString(label_x, mid - 22, f"{job.run_ft} ft one way")
 
 
@@ -192,7 +225,8 @@ def _labels_rows(packet: SolarStoragePacket) -> list[tuple[str, str, str, str]]:
         ("DC circuit maximum voltage", '"MAXIMUM DC VOLTAGE OF PV SYSTEM: ____ V"',
          "At the DC PV system disconnect or the inverter", "690.53"),
         ("Point of interconnection",
-         f'"SOLAR PV SYSTEM - AC OUTPUT CURRENT: {packet.breaker} A - NOMINAL AC VOLTAGE: 240 V"',
+         f'"SOLAR PV SYSTEM - AC OUTPUT CURRENT: {_output_current(packet)} - NOMINAL AC VOLTAGE: 240 V"' +
+         ("" if packet.job.inverter_output_amps else " (rated output current from the inverter data sheet)"),
          "At the point of interconnection (service panel)", "690.54"),
         ("Rapid shutdown type", RAPID_SHUTDOWN_WORDING,
          "At each service equipment location, or at an approved readily visible location showing where the "
@@ -201,7 +235,7 @@ def _labels_rows(packet: SolarStoragePacket) -> list[tuple[str, str, str, str]]:
          "On or no more than 3 ft from the rapid shutdown initiation device", "690.56(C)(2)"),
         ("Backfed breaker",
          '"WARNING: POWER SOURCE OUTPUT CONNECTION - DO NOT RELOCATE THIS OVERCURRENT DEVICE"',
-         "Next to the PV backfed breaker in the service panel", "705.12(B)(3)"),
+         "Next to the PV backfed breaker in the service panel", section(packet.job.jurisdiction, "busbar_120")),
         ("Power source directory",
          '"CAUTION: MULTIPLE SOURCES OF POWER" followed by the location of the utility service disconnect '
          "and the PV system disconnect",
@@ -288,7 +322,8 @@ def scope_of_work(packet: SolarStoragePacket) -> str:
     return (
         f"Install one {display_number(job.pv_kw_dc)} kW DC grid-tied {COUPLING_LABELS[job.coupling]}{ess}{model} "
         f"at {LOCATION_LABELS[job.location]}, interconnected via {INTERCONNECTION_LABELS[job.interconnection]} "
-        f"({packet.breaker} A backfeed, {_wire_text(packet)} in {packet.raceway_text}, {job.run_ft} ft run)."
+        f"({'; '.join(f'{c.label.lower()} on a {c.breaker} A breaker, {_circuit_wires(c)} in {c.raceway_text}' for c in packet.circuits)}, "
+        f"{job.run_ft} ft run)."
     )
 
 
@@ -338,7 +373,7 @@ def render_solar_storage_packet_pdf(packet: SolarStoragePacket) -> bytes:
         markers = [PlanMarker(job.plan.markers["panel"], INK, "P"), PlanMarker(job.plan.markers["inverter"], GREEN, "S")]
         site_sec = site_plan_page(
             address=job.address, plan=job.plan, markers=markers, underground=bool(job.trench_ft),
-            legend=[f"P  Main panel ({job.bus_amps} A bus)", f"S  Solar PV / ESS ({packet.breaker} A)"],
+            legend=[f"P  Main panel ({job.bus_amps} A bus)", f"S  Solar PV / ESS ({_backfeed_text(packet)} backfeed)"],
             measures=[f"Output run: {job.run_ft} ft"], outline_over_aerial=jurisdiction.outline_over_aerial,
         )
     one_line_sec = fit_page([
@@ -347,17 +382,20 @@ def render_solar_storage_packet_pdf(packet: SolarStoragePacket) -> bytes:
         Spacer(1, 10),
         diagram(OneLine(packet), legend=one_line_data(job)),
         Spacer(1, 8),
-        _table([_heads("Segment", "Conductors", "Conduit", "Protection"),
-                [_p("Inverter / ESS output"), _p(_wire_text(packet)), _p(packet.raceway_text), _p(f"{packet.breaker} A, 2-pole")]],
+        _table([_heads("Segment", "Conductors", "Conduit", "Protection")] + [
+                [_p(c.label), _p(_circuit_wires(c)), _p(c.raceway_text), _p(f"{c.breaker} A, 2-pole")]
+                for c in packet.circuits],
                [1.4 * inch, 2.4 * inch, 1.3 * inch, content_w() - 5.1 * inch]),
-    ] + heat_block(packet.branch.heat, jurisdiction))
+    ] + [item for c in packet.circuits for item in heat_block(c.branch.heat, jurisdiction)])
     max_bus = int(job.bus_amps * BUS_BACKFEED_FACTOR)
     load_sec = load_page(
         packet.load,
-        method=f"Optional dwelling method, {jurisdiction.code_name} 220.82 + NEC 705.12(B)(3)(2) 120% busbar verification.",
+        method=(f"Optional dwelling method, {jurisdiction.code_name} {packet.load.article}.82 + NEC "
+                f"{section(jurisdiction, 'busbar_120')} 120% busbar verification."),
         service_rows=[
             ("Panel busbar & 120% limit", f"{job.bus_amps} A bus x 120% = {max_bus} A max combined"),
-            ("Main + PV/ESS backfeed", f"{job.effective_main_amps} A main + {packet.breaker} A backfeed = {job.effective_main_amps + packet.breaker} A"),
+            ("Main + power sources", f"{job.effective_main_amps} A main + {_source_text(packet)} = "
+                                     f"{display_number(job.effective_main_amps + job.source_amps)} A"),
         ],
     )
     rows = existing_rows(job.existing_circuits)
@@ -372,8 +410,11 @@ def render_solar_storage_packet_pdf(packet: SolarStoragePacket) -> bytes:
     )
     equip_rows = [
         ("System architecture", COUPLING_LABELS[job.coupling], "UL 1741 SB / UL 9540"),
-        ("PV / ESS rating", f"{display_number(job.pv_kw_dc)} kW DC" + (f" / {display_number(job.battery_kwh)} kWh ESS" if job.battery_kwh > 0 else ""), f"{packet.breaker} A, 240 V"),
-        ("Conductors & raceway", f"{_wire_text(packet)}, {packet.raceway_text}", f"{jurisdiction.code_name} 310.16"),
+        ("PV / ESS rating", f"{display_number(job.pv_kw_dc)} kW DC" + (f" / {display_number(job.battery_kwh)} kWh ESS" if job.battery_kwh > 0 else ""),
+         f"AC output {_output_current(packet)}, 240 V"),
+    ] + [
+        (f"{c.label} conductors", f"{_circuit_wires(c)}, {c.raceway_text}, {c.breaker} A breaker", f"{jurisdiction.code_name} 310.16")
+        for c in packet.circuits
     ]
     equip_sec = [
         _p("Equipment Data", H1),
@@ -383,7 +424,7 @@ def render_solar_storage_packet_pdf(packet: SolarStoragePacket) -> bytes:
                [1.6 * inch, content_w() - 3.5 * inch, 1.9 * inch]),
     ]
     rev_sec = review_page([
-        "PV / ESS backfeed breaker(s) landed at opposite end of busbar from main breaker (NEC 705.12(B)(3)(2))",
+        f"PV / ESS backfeed breaker(s) landed at opposite end of busbar from main breaker (NEC {section(jurisdiction, 'busbar_120')})",
         "NEC 690.12 rapid shutdown initiation verified at service disconnect",
         "NEC 706.15 lockable ESS disconnect and IRC R328 garage spacing / heat detector confirmed",
         "Permanent NEC 690.56(C) & 705.10 solar/ESS directory placards installed at meter and main panel",

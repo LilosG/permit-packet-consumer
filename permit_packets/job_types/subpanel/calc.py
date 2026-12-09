@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from permit_packets.core.editions import load_article, nec_year
 from permit_packets.core.heat import exposure_flags
 from permit_packets.core.panel_data import gec_check, interrupting_rating_check, panel_flags
 from permit_packets.core.panel_schedule import ExistingCircuit, MISSING_FLAG, panel_schedule_check
@@ -22,6 +23,7 @@ from permit_packets.core.load_calculation import (
     LoadCalculation,
     LoadLine,
     calculate_load,
+    capacity_result,
 )
 from permit_packets.core.property_plan import PropertyPlan
 from permit_packets.core.panel_model import subpanel_check
@@ -114,7 +116,7 @@ def _flags(job: SubpanelJob, load: LoadCalculation, feeder: Feeder, assumed: boo
     if load.computed_amps > job.service_amps:
         flags.append(
             f"The service is over capacity by {-load.spare_amps:.1f} A. Options are load management, "
-            "a service upgrade, or 12 months of utility demand data (220.87)."
+            f"a service upgrade, or 12 months of utility demand data ({load.article}.87)."
         )
     if job.location == "detached_building":
         flags.append(
@@ -158,7 +160,8 @@ def _flags(job: SubpanelJob, load: LoadCalculation, feeder: Feeder, assumed: boo
 
 def build_subpanel_packet(job: SubpanelJob) -> SubpanelPacket:
     added = [LoadLine(item.label, SUBPANEL_LOAD_BASIS, item.va) for item in job.loads]
-    load = calculate_load(job.home, service_amps=job.service_amps, added_loads=added, volts=FEEDER_VOLTS)
+    load = calculate_load(job.home, service_amps=job.service_amps, added_loads=added, volts=FEEDER_VOLTS,
+                          edition=nec_year(job.jurisdiction))
     assumed = not job.loads
     feeder_load = (
         ASSUMED_LOAD_FACTOR * job.feeder_breaker_amps if assumed
@@ -179,9 +182,7 @@ def build_subpanel_packet(job: SubpanelJob) -> SubpanelPacket:
     metal = MATERIAL_ABBREVIATIONS[job.material]
     size = wire_label(feeder.conductor.size)
     checks = [
-        Check("Service capacity",
-              f"{load.computed_amps:.1f} A computed on the {job.service_amps} A service",
-              load.computed_amps <= job.service_amps),
+        Check("Service capacity", *capacity_result(load, f"the {job.service_amps} A service")),
         Check("Panel spaces", f"{job.open_breaker_spaces} open, {SPACES_NEEDED} needed",
               job.open_breaker_spaces >= SPACES_NEEDED),
         Check("Feeder breaker", f"{job.feeder_breaker_amps} A breaker on a {job.subpanel_amps} A subpanel",

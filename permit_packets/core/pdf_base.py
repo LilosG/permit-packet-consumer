@@ -653,10 +653,12 @@ def load_page(load, *, method: str, service_rows: list[tuple[str, str]], measure
     for line in load.lines:
         add(line.label, line.basis, line.va)
     add("Subtotal", "", load.subtotal_va, True)
-    add("First 10,000 VA", "100%", load.first_va)
+    add(f"First {load.first_tier_va:,} VA", "100%", load.first_va)
     add("Remainder", f"{load.subtotal_va - load.first_va:,.0f} VA x 40%", load.remainder_va)
     if load.hvac_va:
-        add(load.hvac_label, "Larger of heating or cooling, 100%", load.hvac_va)
+        basis = ("Larger of heating or cooling, 100%" if load.hvac_basis == "100% of nameplate"
+                 else f"Larger of heating or cooling: {load.hvac_basis}")
+        add(load.hvac_label, basis, load.hvac_va)
     for line in load.added_loads:
         add(line.label, line.basis, line.va)
     add("Total calculated load", "", load.total_va, True)
@@ -674,11 +676,11 @@ def load_page(load, *, method: str, service_rows: list[tuple[str, str]], measure
             head=False,
             extra=[("BACKGROUND", (0, 0), (-1, 0), SOFT)],
         ),
-    ] + (_measured_demand(measured) if measured else [])
+    ] + (_measured_demand(measured, load.article) if measured else [])
 
 
-def _measured_demand(measured) -> list:
-    """The NEC 220.87 check, under the 220.82 calculation, when demand data is supplied."""
+def _measured_demand(measured, article: str = "220") -> list:
+    """The NEC 220.87 check (120.87 in the 2026 NEC), under the optional calculation, when demand data is supplied."""
     from permit_packets.core.load_calculation import DEMAND_SOURCES
     rows = [
         [_p("Maximum demand"), _p(f"{measured.peak_kw:g} kW, {DEMAND_SOURCES[measured.source].lower()}")],
@@ -691,7 +693,7 @@ def _measured_demand(measured) -> list:
     ]
     return [
         Spacer(1, 14),
-        _p("Existing load by measured demand (NEC 220.87)", H2),
+        _p(f"Existing load by measured demand (NEC {article}.87)", H2),
         _p("Maximum demand at 125% plus the new load must not exceed the service rating. "
            "Attach the demand report behind this page.", SMALL),
         Spacer(1, 6),
