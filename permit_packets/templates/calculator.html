@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/ui.html" import cta, byline, cta_band, faq_details %}
+{% from "partials/ui.html" import cta, byline, cta_band, faq_details with context %}
 {% macro result_block(r) -%}
 <p class="calc-headline calc-{{ r.status }}">{{ r.headline }}</p>
 <div class="table-wrap"><table class="compare"><tbody>

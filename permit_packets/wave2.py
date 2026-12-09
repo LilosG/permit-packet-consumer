@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.requests import Request
 
 from permit_packets import calculators as calc_math
+from permit_packets import content_dates
 from permit_packets import seo
 from permit_packets import wave2_content as w2
 from permit_packets.pages import _plain, env, render, router
@@ -36,7 +37,7 @@ for _p, _n in [(w2.TOOLS_PATH, "Free Electrical Permit Calculators"), (w2.DOCS_P
                *[(calc_path(s), c.h1) for s, c in w2.CALCS.items()],
                *[(doc_path(s), d.h1) for s, d in w2.DOCS.items()],
                *[(compare_path(s), c.h1) for s, c in w2.COMPARES.items()]]:
-    seo.register(_p, _n, indexable=True, lastmod=WAVE2_DATE)
+    seo.register(_p, _n, indexable=True, lastmod=content_dates.date_for(_p, WAVE2_DATE))
 
 # Calculators that fit each job; used for the contextual links on job hubs, audience and city pages.
 JOB_CALCS = {"ev-charger": ("ev-charger-load-calculator", "ev-charger-wire-breaker-size"),
@@ -90,7 +91,7 @@ COMPARE_TITLE = "Compare Permit Packets vs CAD & Site Plan Tools"
 COMPARE_DESCRIPTION = (
     "Compare Permit Packets against CAD drafters, Fiverr freelancers, and site-plan-only services for residential electrical permits."
 )
-seo.register(COMPARE_PATH, "Compare Permit Packets", indexable=True, lastmod=WAVE2_DATE)
+seo.register(COMPARE_PATH, "Compare Permit Packets", indexable=True, lastmod=content_dates.date_for(COMPARE_PATH, WAVE2_DATE))
 _hub(COMPARE_PATH, COMPARE_TITLE, COMPARE_DESCRIPTION, "Compare Permit Packets",
      "See how automated residential electrical permit packets compare to CAD drafters, freelance drafters, and site-plan-only services.",
      [(compare_path(s), c.h1, c.card) for s, c in w2.COMPARES.items()], "Comparisons")
@@ -212,7 +213,7 @@ def _doc(slug: str):
 
     def handler() -> Response:
         meta = seo.page_meta(d.title, d.description, path, robots=seo.robots_for(path), og_type="article")
-        return render("doc.html", meta=meta, jsonld=[seo.article(d.h1, WAVE2_DATE, WAVE2_DATE, path=path), seo.faq(_qas(d.faqs))],
+        return render("doc.html", meta=meta, jsonld=[seo.article(d.h1, WAVE2_DATE, content_dates.date_for(path, WAVE2_DATE), path=path), seo.faq(_qas(d.faqs))],
                       crumbs=[("Home", "/"), ("Permit Documents", w2.DOCS_PATH), (d.name, path)], final_cta=True,
                       d=d, calc=(calc_path(calc), w2.CALCS[calc].crumb) if calc else None,
                       resources=list(DOC_RESOURCES.get(slug, ())),

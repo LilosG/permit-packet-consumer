@@ -150,3 +150,8 @@ A job type is one `JobType` value plus the code behind it. Use `job_types/ev_cha
 Add a `Client` to `CLIENTS` in `clients.py` (company, website, `logo` file in `static/assets/logos/`, `jurisdiction_keys` with the default city first, job types, optional `sheet_size` and `single_pdf_only` overrides that beat the city's), add its password to `CLIENT_PASSWORDS`, and add it to `tests/test_clients.py`.
 
 A client's cities need a checklist for every job type they bought. Before enabling a type for a client, add that type's checklist to each of the client's cities. The page says "General checklist" for any city that doesn't have one yet.
+
+## Content dates
+
+Sitemap `lastmod`, the "Last reviewed" byline and Article `dateModified` come from `permit_packets/content_dates.json`.
+After changing any page's content, run `.venv/bin/python tools/update_content_dates.py` and commit `permit_packets/content_dates.json`; CI fails otherwise.

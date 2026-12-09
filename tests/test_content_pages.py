@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app as app_module
-from permit_packets import content, locations, pricing, seo
+from permit_packets import content, content_dates, locations, pricing, seo
 
 HUB_PATHS = ["/ev-charger-permit/", "/panel-upgrade-permit/", "/subpanel-permit/", "/hot-tub-240v-permit/", "/generator-permit/", "/solar-battery-permit/"]
 AUDIENCE_PATHS = ["/for/diy-homeowners/", "/for/homeowners-hiring-an-electrician/", "/for/electricians/",
@@ -56,14 +56,16 @@ def test_page_basics(client, path):
     assert len(title) <= 60
     description = re.search(r'<meta name="description" content="([^"]+)"', page.text).group(1)
     assert len(description) <= 155
-    assert "Permit Packets by Lilos Growth" in page.text and "Last reviewed: November 16, 2026" in page.text
+    assert "Permit Packets by Lilos Growth" in page.text and (
+        f"Last reviewed: {content_dates.display_date(content_dates.date_for(path, '2026-11-16'))}" in page.text)
 
 
 @pytest.mark.parametrize("path", CONTENT_PATHS)
 def test_page_is_in_the_sitemap_and_registry(client, path):
     entry = seo.PAGES[path]
-    assert entry.indexable and entry.lastmod == "2026-11-16"
-    assert f"{path}</loc><lastmod>2026-11-16</lastmod>" in client.get("/sitemap-pages.xml").text
+    stored = content_dates.date_for(path, "2026-11-16")
+    assert entry.indexable and entry.lastmod == stored
+    assert f"{path}</loc><lastmod>{stored}</lastmod>" in client.get("/sitemap-pages.xml").text
 
 
 @pytest.mark.parametrize("path", HUB_PATHS + AUDIENCE_PATHS + ["/sample-packet/", "/pricing/", "/faq/", "/about/"])

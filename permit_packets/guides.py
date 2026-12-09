@@ -4,6 +4,7 @@ from __future__ import annotations
 from fastapi import HTTPException
 from fastapi.responses import Response
 
+from permit_packets import content_dates
 from permit_packets import guides_content as gc
 from permit_packets import seo
 from permit_packets import wave2_content as w2
@@ -16,9 +17,9 @@ def guide_path(slug: str) -> str:
     return f"{gc.GUIDES_PATH}{slug}/"
 
 
-seo.register(gc.GUIDES_PATH, "Electrical Permit Guides & Checklists", indexable=True, lastmod=GUIDES_DATE, sitemap="guides")
+seo.register(gc.GUIDES_PATH, "Electrical Permit Guides & Checklists", indexable=True, lastmod=content_dates.date_for(gc.GUIDES_PATH, GUIDES_DATE), sitemap="guides")
 for _slug, _guide in gc.GUIDES.items():
-    seo.register(guide_path(_slug), _guide.h1, indexable=True, lastmod=GUIDES_DATE, sitemap="guides")
+    seo.register(guide_path(_slug), _guide.h1, indexable=True, lastmod=content_dates.date_for(guide_path(_slug), GUIDES_DATE), sitemap="guides")
 
 
 JOB_GUIDES: dict[str, tuple[str, ...]] = {
@@ -93,7 +94,7 @@ def guide_detail(slug: str) -> Response:
         raise HTTPException(404)
     path = guide_path(slug)
     meta = seo.page_meta(g.title, g.description, path, robots=seo.robots_for(path), og_type="article")
-    blocks: list[dict] = [seo.article(g.h1, GUIDES_DATE, GUIDES_DATE, path=path), seo.faq(_qas(g.faqs))]
+    blocks: list[dict] = [seo.article(g.h1, GUIDES_DATE, content_dates.date_for(path, GUIDES_DATE), path=path), seo.faq(_qas(g.faqs))]
     if g.listicle_items:
         blocks.append(_item_list_schema(g.h1, g.listicle_items))
     related_cards: list[tuple[str, str, str]] = []
