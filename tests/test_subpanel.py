@@ -203,13 +203,15 @@ def test_packet_route_returns_eight_pages_and_the_response_contract(client):
     assert body["ready"] is True
     assert [document["file_stem"] for document in body["documents"]] == STEMS
     assert body["feature_page"] == 2
-    assert (body["computed_amps"], body["service_amps"]) == (137.8, 200)
+    # 220.82: shop circuits join the general loads (10,000 VA + 40% of 26,200 VA = 20,480 VA); the mini-split heat
+    # pump adds to cooling under 220.82(C) (7,200 + 3,600 = 10,800 VA). 31,280 VA / 240 V = 130.3 A.
+    assert (body["computed_amps"], body["service_amps"]) == (130.3, 200)
     assert (body["feeder_conductor"], body["conduit"]) == ("#3 Cu", '1" PVC')
     assert [row["label"] for row in body["summary"]] == ["Service load", "Feeder", "Breaker", "Voltage drop"]
-    assert [row["value"] for row in body["summary"]] == ["137.8 A", "#3 Cu", "100 A", "0.5%"]
+    assert [row["value"] for row in body["summary"]] == ["130.3 A", "#3 Cu", "100 A", "0.5%"]
     assert body["build_steps"] == [
         "Oro Valley, AZ checklist applied, 5 items",
-        "Load calculation: 137.8 A on a 200 A service",
+        "Load calculation: 130.3 A on a 200 A service",
         "Feeder sized: 2 #3 Cu, #8 EGC",
         "Voltage drop: 0.5% over 90 ft",
         "Schematic site plan drawn",
@@ -229,7 +231,7 @@ def test_the_sample_checks_read_as_specified(client):
     assert [name for name in checks] == [
         "Service capacity", "Panel spaces", "Feeder breaker", "Feeder conductors", "Feeder load",
         "Voltage drop", "Conduit fill", "Interrupting rating", "Panel schedule"]
-    assert checks["Service capacity"]["result"] == "137.8 A computed on the 200 A service"
+    assert checks["Service capacity"]["result"] == "130.3 A computed on the 200 A service"
     assert checks["Panel spaces"]["result"] == "4 open, 2 needed"
     assert checks["Feeder breaker"]["result"] == "100 A breaker on a 100 A subpanel"
     assert checks["Feeder conductors"]["result"] == "2 #3 Cu + #3 neutral + #8 EGC, 100 A at 75\N{DEGREE SIGN}C"
@@ -249,7 +251,7 @@ def test_the_pdf_carries_the_subpanel_pages(client):
     assert "Underground" in text
     assert "Grounding electrode and disconnect at the building" in text
     assert "Attach manufacturer data and NRTL listing" in text
-    assert "with the subpanel loads added at 100% of nameplate" in text
+    assert "with the subpanel loads counted as 220.82 directs: appliances with the general loads (220.82(B)), air conditioning and heat pumps with heating and cooling (220.82(C))" in text
 
 
 def test_zip_has_one_file_per_page_and_keeps_its_name(client):
@@ -307,7 +309,7 @@ def test_a_feeder_load_over_the_breaker_fails_and_is_not_ready(client):
 def test_a_service_too_small_for_the_load_fails(client):
     body = _packet(client, service_amps=100)
     assert _checks(body)["Service capacity"]["passed"] is False
-    assert any(flag.startswith("The service is over capacity by 37.8 A.") for flag in body["flags"])
+    assert any(flag.startswith("The service is over capacity by 30.3 A.") for flag in body["flags"])
     assert not any("over capacity" in flag for flag in _packet(client)["flags"])
 
 

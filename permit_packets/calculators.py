@@ -162,7 +162,7 @@ def _packet_prefill(v: dict) -> dict:
 def _load_rows(load) -> list[list[str]]:
     rows = [[f"{line.label} ({line.basis})", f"{line.va:,.0f} VA"] for line in load.lines]
     rows += [["Subtotal before demand factor", f"{load.subtotal_va:,.0f} VA"],
-             ["First 10,000 VA at 100%", f"{load.first_va:,.0f} VA"],
+             [f"First {load.first_tier_va:,} VA at 100%", f"{load.first_va:,.0f} VA"],
              ["Remainder at 40%", f"{load.remainder_va:,.0f} VA"],
              [f"{load.hvac_label} (larger of heating and cooling)", f"{load.hvac_va:,.0f} VA"]]
     rows += [[f"{line.label} ({line.basis})", f"{line.va:,.0f} VA"] for line in load.added_loads]
@@ -231,19 +231,21 @@ def ev_load(v: dict) -> dict:
     packet = build_ev_packet(job)  # the packet generator itself
     load = packet.load
     status, text = _status(load)
-    notes = [f"The charger counts at 100% of its output: {v['charger_amps']} A x {VOLTS} V = {packet.charger_va:,} VA. "
-             "The 125% continuous-load factor (625.41) sizes the breaker and wire.",
+    notes = [f"Under 220.82 the charger's nameplate ({v['charger_amps']} A x {VOLTS} V = {packet.charger_va:,} VA) is one "
+             "of the general loads: the first 10,000 VA of them count at 100% and the rest at 40% (220.82(B)). The 125% "
+             "continuous-load factor (625.41) sizes the breaker and wire.",
              *_service_notes(load), *heating_load(v)[1]]
-    with_125 = load.computed_amps + (CONTINUOUS_FACTOR - 1) * v["charger_amps"]
-    if status != "over" and with_125 > load.service_amps:
-        status, text = "tight", f"Fits at 100%, but not if the charger is counted at 125% ({with_125:.1f} A)"
-        notes.append("Some reviewers ask for a charger without load management to count at 125% in the service "
-                     "calculation too. Ask your building department before relying on this result.")
+    without = calculate_load(job.home, service_amps=job.service_amps).total_va
+    at_full = (without + packet.charger_va) / VOLTS
+    if status != "over" and at_full > load.service_amps:
+        status, text = "tight", f"Fits by 220.82, but not if the charger is counted at 100% outside the demand factor ({at_full:.1f} A)"
+    notes.append("Some building departments count a charger at 100% outside the 220.82 demand factor, and the 2026 NEC "
+                 f"does (120.82(D)): {at_full:.1f} A that way. Ask yours before relying on this result.")
     if packet.charger_va < 7200:
         notes.append("If your city uses the standard method instead, the 2023 NEC counts EV charging equipment at "
                      "7,200 VA or nameplate, whichever is larger (220.57).")
     if status == "over" and load.service_amps >= MIN_220_82_SERVICE_AMPS:
-        fits = largest_charger_that_fits(load, packet.charger_va)
+        fits = largest_charger_that_fits(job.home, job.service_amps, None)
         notes.append(f"A {fits} A charger fits this service." if fits else "No common charger size fits this service.")
         notes.append("Options: load management, a service upgrade, or 12 months of utility demand data (220.87).")
     return {"status": status, "headline": f"{load.computed_amps:.1f} A of {load.service_amps} A with a {v['charger_amps']} A charger. {text}.",

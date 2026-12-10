@@ -1,7 +1,10 @@
 """Dwelling load calculation by the NEC optional method (220.82; 120.82 in the 2026 NEC).
 
-Any permit that adds load to a home can use this: pass the new load as
-`added_loads` and it's counted at 100% after the demand factor.
+Any permit that adds load to a home can use this: pass the new load as `added_loads`, each with its kind.
+220.82 has only two parts, so a new load joins one of them: a new appliance (hot tub, range, sauna, an EV charger
+under the 2020 and 2023 NEC) is a general load under 220.82(B) at 100% of the first 10 kVA and 40% of the rest, and
+new air conditioning or a heat pump goes to 220.82(C), where only the larger of heating and cooling counts. The 2026
+NEC takes EV supply equipment out of the general loads and adds it at 100% of nameplate (120.82(D)).
 
 The 2026 NEC moved Article 220 to Article 120 and changed the optional method: general lighting at 2 VA per sq ft
 instead of 3, and the first 8 kVA at 100% instead of 10 kVA (120.82(B)). Pass the city's edition year.
@@ -65,11 +68,17 @@ def heating_demand(home: HomeLoads) -> tuple[float, str]:
     return heat * factor, f"Space heat {heat:,.0f} VA x {factor:.0%} ({units} separately controlled units)"
 
 
+# What a new load is, which decides where 220.82 counts it.
+# "separate" is a load a city has counted outside 220.82, at the VA given.
+LoadKind = Literal["general", "ev_charger", "cooling", "heat_pump", "separate"]
+
+
 @dataclass(frozen=True)
 class LoadLine:
     label: str
     basis: str
     va: float
+    kind: LoadKind = "general"
 
 
 @dataclass(frozen=True)
@@ -81,7 +90,7 @@ class LoadCalculation:
     demand_va: float
     hvac_label: str
     hvac_va: float
-    added_loads: list[LoadLine] = field(default_factory=list)
+    added_loads: list[LoadLine] = field(default_factory=list)  # counted outside 220.82(B)/(C): 2026 EVSE (120.82(D)) or a city rule
     total_va: float = 0
     computed_amps: float = 0
     service_amps: int = 0
@@ -101,6 +110,21 @@ class LoadCalculation:
     @property
     def percent_of_service(self) -> float:
         return self.computed_amps / self.service_amps * 100
+
+
+def new_load(label: str, basis: str, va: float, kind: LoadKind, edition: int | None) -> LoadLine:
+    """A listed new load. Under the 2026 NEC an EV charger is added at 100% (120.82(D)), and the basis says so."""
+    if kind == "ev_charger" and (edition or 0) >= 2026:
+        basis = f"{basis}, 100% (120.82(D))"
+    return LoadLine(label, basis, va, kind)
+
+
+def _with_new(basis: str, new: list[LoadLine], existing: float | None = None) -> str:
+    """The 220.82(C) basis with the new units listed, all at 100% of nameplate."""
+    added = " + ".join(f"new {load.label.removesuffix(' (new)').lower()} {load.va:,.0f} VA" for load in new)
+    if existing is None:
+        return f"{basis} + {added} at 100%"
+    return f"{existing:,.0f} VA existing + {added}, 100% of nameplate" if existing else f"{added}, 100% of nameplate"
 
 
 def calculate_load(
@@ -131,18 +155,30 @@ def calculate_load(
         ("Other fixed loads", home.other_va),
     )
     lines += [LoadLine(label, "Nameplate", va) for label, va in appliances if va]
+    # 220.82(B): a new appliance is one more general load. Under the 2026 NEC an EV charger is not (120.82(D)).
+    separate = [load for load in added if load.kind == "separate" or (load.kind == "ev_charger" and nec_2026)]
+    lines += [load for load in added if load.kind == "general" or (load.kind == "ev_charger" and not nec_2026)]
 
     subtotal = sum(line.va for line in lines)
     first = min(subtotal, first_tier)
     remainder = (subtotal - first) * REMAINDER_DEMAND
     demand = first + remainder
-    # 220.82(C): only the largest of the cooling and the heating selections counts.
+    # 220.82(C): only the larger of the cooling and the heating selections counts. New air conditioning adds to
+    # cooling at 100%; a new heat pump's compressor runs for either, so it adds to both at 100% (220.82(C)(1), (2)).
+    new_cooling = [load for load in added if load.kind in ("cooling", "heat_pump")]
+    new_heat = [load for load in added if load.kind == "heat_pump"]
     heating, heating_basis = heating_demand(home)
-    cooling_larger = home.cooling_va >= heating
+    heating += sum(load.va for load in new_heat)
+    if new_heat:
+        heating_basis = _with_new(heating_basis, new_heat)
+    cooling = home.cooling_va + sum(load.va for load in new_cooling)
+    cooling_basis = _with_new("100% of nameplate", new_cooling, existing=home.cooling_va) if new_cooling \
+        else "100% of nameplate"
+    cooling_larger = cooling >= heating
     hvac_label = "Air conditioning" if cooling_larger else "Heating"
-    hvac = home.cooling_va if cooling_larger else heating
-    hvac_basis = "100% of nameplate" if cooling_larger else heating_basis
-    total = demand + hvac + sum(load.va for load in added)
+    hvac = cooling if cooling_larger else heating
+    hvac_basis = cooling_basis if cooling_larger else heating_basis
+    total = demand + hvac + sum(load.va for load in separate)
     return LoadCalculation(
         lines=lines,
         subtotal_va=subtotal,
@@ -151,7 +187,7 @@ def calculate_load(
         demand_va=demand,
         hvac_label=hvac_label,
         hvac_va=hvac,
-        added_loads=added,
+        added_loads=separate,
         total_va=total,
         computed_amps=total / volts,
         service_amps=service_amps,
@@ -159,6 +195,20 @@ def calculate_load(
         first_tier_va=first_tier,
         article="120" if nec_2026 else "220",
     )
+
+
+def new_load_method(load: "LoadCalculation", what: str) -> str:
+    """How the load page says the new loads were counted, for the method line under its title."""
+    a = load.article
+    text = (f"{what} counted as {a}.82 directs: appliances with the general loads ({a}.82(B)), "
+            f"air conditioning and heat pumps with heating and cooling ({a}.82(C))")
+    if any(line.kind == "ev_charger" for line in load.added_loads):
+        text += ", EV chargers at 100% of nameplate (120.82(D))"
+    elif a == "220" and any(line.kind == "ev_charger" for line in load.lines):
+        text = text.replace("appliances with", "appliances and EV chargers with", 1)
+    if any(line.kind == "separate" for line in load.added_loads):
+        text += ", and the EV charger at 125% outside the demand factor, as the city requires on this service"
+    return text
 
 
 def capacity_result(load: LoadCalculation, on: str) -> tuple[str, bool]:

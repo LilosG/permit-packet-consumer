@@ -63,7 +63,8 @@ def test_other_fixed_appliances_enter_the_demand_pool_at_40_percent():
 
 
 def test_ev_check_includes_hot_tub():
-    assert run(EV, hot_tub_or_pool_va=6000)["computed_amps"] == round((23600 + 2400 + 11520) / 240, 1)
+    # Hot tub and charger are both general loads past the first 10 kVA: 40% each (220.82(B)).
+    assert run(EV, hot_tub_or_pool_va=6000)["computed_amps"] == round((23600 + 2400 + 11520 * 0.4) / 240, 1)
 
 
 @pytest.mark.parametrize("inputs,hvac", [
@@ -104,15 +105,16 @@ def test_service_below_100a_is_not_verified(slug):
 
 # ---- EV ----
 
-def test_ev_load_counts_nameplate_not_125_percent():
+def test_ev_load_counts_nameplate_with_the_general_loads():
+    # 220.82(B): the 11,520 VA nameplate joins the general loads, past the first 10 kVA at 40%.
     result = run(EV)
-    assert result["computed_amps"] == 146.3 and result["status"] == "ok"
+    assert result["computed_amps"] == round((23600 + 11520 * 0.4) / 240, 1) == 117.5 and result["status"] == "ok"
 
 
-def test_ev_that_fits_only_without_125_percent_is_flagged():
-    # 146.3 A on 150 A; at 125% it is 158.3 A
-    result = run(EV, service_amps=150)
-    assert result["status"] == "tight" and "158.3 A" in result["headline"] and result["computed_amps"] == 146.3
+def test_ev_that_fits_only_by_the_demand_factor_is_flagged():
+    # 117.5 A by 220.82 on 125 A; with the charger at 100% outside the demand factor it is 146.3 A.
+    result = run(EV, service_amps=125)
+    assert result["status"] == "tight" and "146.3 A" in result["headline"] and result["computed_amps"] == 117.5
 
 
 def test_small_charger_mentions_standard_method_minimum():

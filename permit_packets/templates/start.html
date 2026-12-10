@@ -217,12 +217,12 @@
     </div>
     <div class="block">
       <p class="block-title">Planned new loads</p>
-      <p class="hint" style="margin:-6px 0 10px">Loads the home will add, counted at 100% of nameplate. Up to four.</p>
+      <p class="hint" style="margin:-6px 0 10px">Loads the home will add, at nameplate. NEC 220.82 counts an appliance or EV charger with the general loads and air conditioning or a heat pump with heating and cooling. Up to four.</p>
       <div class="chips" id="planned-chips">
-        <button type="button" class="quiet" data-planned="EV charger" data-va="11520">EV charger 11,520 VA</button>
-        <button type="button" class="quiet" data-planned="Heat pump" data-va="7200">Heat pump 7,200 VA</button>
-        <button type="button" class="quiet" data-planned="Hot tub" data-va="7500">Hot tub 7,500 VA</button>
-        <button type="button" class="quiet" data-planned="Induction range" data-va="12000">Induction range 12,000 VA</button>
+        <button type="button" class="quiet" data-planned="EV charger" data-va="11520" data-kind="ev_charger">EV charger 11,520 VA</button>
+        <button type="button" class="quiet" data-planned="Heat pump" data-va="7200" data-kind="heat_pump">Heat pump 7,200 VA</button>
+        <button type="button" class="quiet" data-planned="Hot tub" data-va="7500" data-kind="general">Hot tub 7,500 VA</button>
+        <button type="button" class="quiet" data-planned="Induction range" data-va="12000" data-kind="general">Induction range 12,000 VA</button>
       </div>
       <div id="planned-rows"></div>
     </div>
@@ -283,14 +283,14 @@
     </div>
     <div class="block">
       <p class="block-title">Loads on the subpanel</p>
-      <p class="hint" style="margin:-6px 0 10px">Counted at 100% of nameplate. Up to six. With none listed, the feeder load is assumed at 80% of the breaker.</p>
+      <p class="hint" style="margin:-6px 0 10px">At nameplate. The home's load calculation (NEC 220.82) counts each one by its type. Up to six. With none listed, the feeder load is assumed at 80% of the breaker.</p>
       <div class="chips" id="sub-chips">
-        <button type="button" class="quiet" data-sub-load="Shop circuits" data-va="3000">Shop circuits 3,000 VA</button>
-        <button type="button" class="quiet" data-sub-load="Mini-split" data-va="3600">Mini-split 3,600 VA</button>
-        <button type="button" class="quiet" data-sub-load="EV charger" data-va="11520">EV charger 11,520 VA</button>
-        <button type="button" class="quiet" data-sub-load="Hot tub" data-va="7500">Hot tub 7,500 VA</button>
-        <button type="button" class="quiet" data-sub-load="Welder" data-va="9600">Welder 9,600 VA</button>
-        <button type="button" class="quiet" data-sub-load="Lights and receptacles" data-va="1800">Lights and receptacles 1,800 VA</button>
+        <button type="button" class="quiet" data-sub-load="Shop circuits" data-va="3000" data-kind="general">Shop circuits 3,000 VA</button>
+        <button type="button" class="quiet" data-sub-load="Mini-split" data-va="3600" data-kind="heat_pump">Mini-split 3,600 VA</button>
+        <button type="button" class="quiet" data-sub-load="EV charger" data-va="11520" data-kind="ev_charger">EV charger 11,520 VA</button>
+        <button type="button" class="quiet" data-sub-load="Hot tub" data-va="7500" data-kind="general">Hot tub 7,500 VA</button>
+        <button type="button" class="quiet" data-sub-load="Welder" data-va="9600" data-kind="general">Welder 9,600 VA</button>
+        <button type="button" class="quiet" data-sub-load="Lights and receptacles" data-va="1800" data-kind="general">Lights and receptacles 1,800 VA</button>
       </div>
       <div id="sub-rows"></div>
     </div>

@@ -21,9 +21,10 @@ from permit_packets.core.conductors import (
 from permit_packets.core.load_calculation import (
     HomeLoads,
     LoadCalculation,
-    LoadLine,
+    LoadKind,
     calculate_load,
     capacity_result,
+    new_load,
 )
 from permit_packets.core.property_plan import PropertyPlan
 from permit_packets.core.panel_model import subpanel_check
@@ -40,7 +41,7 @@ LOCATION_LABELS = {
 MATERIAL_ABBREVIATIONS = {"copper": "Cu", "aluminum": "Al"}
 ASSUMED_LOAD_FACTOR = 0.8  # the feeder load when no loads are listed: 80% of the breaker
 SPACES_NEEDED = 2
-SUBPANEL_LOAD_BASIS = "Subpanel, 100% of nameplate"
+SUBPANEL_LOAD_BASIS = "Subpanel, nameplate"
 BURIAL_COVER_IN = 18  # NEC 300.5 Table 300.5, PVC in a trench
 
 
@@ -48,6 +49,7 @@ BURIAL_COVER_IN = 18  # NEC 300.5 Table 300.5, PVC in a trench
 class SubpanelLoadLine:
     label: str
     va: int
+    kind: LoadKind = "general"
 
 
 @dataclass(frozen=True)
@@ -159,9 +161,10 @@ def _flags(job: SubpanelJob, load: LoadCalculation, feeder: Feeder, assumed: boo
 
 
 def build_subpanel_packet(job: SubpanelJob) -> SubpanelPacket:
-    added = [LoadLine(item.label, SUBPANEL_LOAD_BASIS, item.va) for item in job.loads]
+    edition = nec_year(job.jurisdiction)
+    added = [new_load(item.label, SUBPANEL_LOAD_BASIS, item.va, item.kind, edition) for item in job.loads]
     load = calculate_load(job.home, service_amps=job.service_amps, added_loads=added, volts=FEEDER_VOLTS,
-                          edition=nec_year(job.jurisdiction))
+                          edition=edition)
     assumed = not job.loads
     feeder_load = (
         ASSUMED_LOAD_FACTOR * job.feeder_breaker_amps if assumed

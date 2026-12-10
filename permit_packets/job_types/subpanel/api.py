@@ -52,7 +52,7 @@ def to_job(request: SubpanelRequest) -> SubpanelJob:
         fields["address"] = sample_address(request)
     return SubpanelJob(
         home=HomeLoads(**request.home.model_dump()),
-        loads=tuple(SubpanelLoadLine(load.label, load.va) for load in request.loads),
+        loads=tuple(SubpanelLoadLine(load.label, load.va, load.kind) for load in request.loads),
         jurisdiction=jurisdiction_by_key(request.jurisdiction_key, request.city, request.state),
         plan=property_plan(request, ("panel", "subpanel")),
         **fields,
