@@ -18,7 +18,19 @@
   const sampleLink = $('#hero-sample-link');
   const heroProOffer = $('#hero-pro-offer');
   const heroProInline = $('#hero-pro-inline');
+  const heroMainSub = $('#hero-main-sub');
+  const heroCheckGrid = $('#hero-check-grid');
+  const heroSubmitBtn = $('#hero-submit-btn');
   const defaultSubHtml = heroSub ? heroSub.innerHTML : '';
+  const defaultMainSubHtml = heroMainSub ? heroMainSub.innerHTML : '';
+  const defaultCheckGridHtml = heroCheckGrid ? heroCheckGrid.innerHTML : '';
+  const defaultSubmitHtml = heroSubmitBtn ? heroSubmitBtn.innerHTML : '';
+  const proCheckGridHtml = [
+    'Company name, license # &amp; logo title block',
+    'Editable 1:1 AutoCAD (.dwg + .dxf)',
+    'GIS parcel site plan &amp; NEC 220 calc',
+    'Split portal ZIP + labeled site photos'
+  ].map((t) => `<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>${t}</li>`).join('');
 
   function syncRoleLinks(proRole) {
     $$('a[href]').forEach((link) => {
@@ -52,6 +64,9 @@
       if (heroTitle) heroTitle.textContent = 'Start a Contractor Permit Packet';
       if (heroStep) heroStep.textContent = 'Step 1 of 3 · Company & License # Title Block · ~2 min';
       if (heroSub) heroSub.innerHTML = 'Includes editable <b>AutoCAD (.dwg + .dxf)</b>, site photos &amp; your license # · Preview free';
+      if (heroMainSub) heroMainSub.textContent = 'Stop paying an estimated $300–$500+ to CAD drafters or losing billable hours to permit prep. Enter a job address and get a submittal-ready packet in under 5 minutes—with your company name, license # and logo in the title block, editable 1:1 AutoCAD (.dwg + .dxf), GIS site plan, NEC 220 load calc, and labeled site photo sheets.';
+      if (heroCheckGrid) heroCheckGrid.innerHTML = proCheckGridHtml;
+      if (heroSubmitBtn) heroSubmitBtn.innerHTML = 'Start Free Pro Preview <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>';
       if (heroProOffer) heroProOffer.hidden = false;
       if (heroProInline) heroProInline.hidden = true;
       if (persist && window.PP) window.PP.saveRole(proRole);
@@ -61,6 +76,9 @@
       if (heroTitle) heroTitle.textContent = 'Start Your Permit Packet';
       if (heroStep) heroStep.textContent = 'Step 1 of 3 · Owner-Builder or Hiring · ~2 min';
       if (heroSub) heroSub.innerHTML = defaultSubHtml;
+      if (heroMainSub) heroMainSub.innerHTML = defaultMainSubHtml;
+      if (heroCheckGrid) heroCheckGrid.innerHTML = defaultCheckGridHtml;
+      if (heroSubmitBtn) heroSubmitBtn.innerHTML = defaultSubmitHtml;
       if (heroProOffer) heroProOffer.hidden = true;
       if (heroProInline) heroProInline.hidden = false;
       if (persist && window.PP) window.PP.saveRole('diy');
@@ -116,11 +134,21 @@
     showSample(next);
     next.focus();
   });
-  $('#sample-open').addEventListener('click', () => {
+  function openLightbox(src, alt) {
     const image = $('#lightbox-img');
-    image.src = $('#sample-img').dataset.full || $('#sample-img').src.replace(/-1000\.webp$/, '-2000.webp');
-    image.alt = $('#sample-img').alt;
+    image.src = src;
+    image.alt = alt || 'Sample permit packet sheet';
     lightbox.hidden = false;
     $('#lightbox-close').focus();
+  }
+  $('#sample-open').addEventListener('click', () => {
+    const sampleImg = $('#sample-img');
+    openLightbox(sampleImg.dataset.full || sampleImg.src.replace(/-1000\.webp$/, '-2000.webp'), sampleImg.alt);
   });
+  $$('.hero-sheet[data-full]').forEach((card) => card.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    const img = card.querySelector('img');
+    openLightbox(card.dataset.full, img ? img.alt : card.getAttribute('aria-label'));
+  }));
 })();
