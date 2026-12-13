@@ -198,9 +198,9 @@
   }
 
   function marker(point, fill, text) {
-    const r = px(11);
-    const sw = px(2);
-    const fs = px(text.length > 1 ? 9.5 : 11);
+    const r = px(13);
+    const sw = px(2.25);
+    const fs = px(text.length > 1 ? 10.5 : 12);
     return `<g transform="translate(${point[0]} ${point[1]})"><circle r="${r}" fill="${fill}" stroke="#fff" stroke-width="${sw}"/><text text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="700" fill="#fff" font-family="IBM Plex Sans, sans-serif">${esc(text)}</text></g>`;
   }
   function overlaysSvg() {

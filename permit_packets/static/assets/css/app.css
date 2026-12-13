@@ -2126,3 +2126,44 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
   .hero-proof { max-width: 100%; }
   .hero-flow-steps li { flex-direction: column; text-align: center; gap: 4px; font-size: 11px; }
 }
+
+
+/* === WCAG 2.2 Touch Targets & Mobile Aerial Pin-Drop Ergonomics === */
+.studio-tools-rail .rail-head .small-actions { gap: 6px; }
+.studio-tools-rail .rail-head .small-actions .link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+#wrong-house {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 0;
+  text-align: left;
+}
+.layer-toggle {
+  min-height: 34px;
+  padding: 4px 2px;
+  gap: 10px;
+  cursor: pointer;
+}
+.layer-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--blue);
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .zoom button { width: 44px; height: 44px; font-size: 24px; }
+  .studio-tools-rail .tool { min-height: 44px; padding: 10px 12px; font-size: 14px; }
+  .studio-tools-rail .rail-head .small-actions .link { min-height: 44px; padding: 6px 10px; }
+  #wrong-house { min-height: 44px; }
+  .layer-toggle { min-height: 44px; }
+  .workspace-band .drawing.studio-three-col .stage { min-height: 340px; }
+}
