@@ -108,10 +108,11 @@ def website() -> dict:
     return {
         "@context": "https://schema.org",
         "@type": "WebSite",
+        "@id": absolute("/#website"),
         "name": "MyElectricalPermit",
         "alternateName": SITE_NAME,
         "url": absolute("/"),
-        "publisher": {"@type": "Organization", "name": "Lilos Growth", "url": "https://lilosgrowth.com"},
+        "publisher": {"@id": absolute("/#organization")},
     }
 
 
@@ -119,7 +120,9 @@ def organization() -> dict:
     return {
         "@context": "https://schema.org",
         "@type": "Organization",
+        "@id": absolute("/#organization"),
         "name": SITE_NAME,
+        "alternateName": "MyElectricalPermit",
         "url": absolute("/"),
         "logo": absolute("/apple-touch-icon.png"),
         "email": "hello@myelectricalpermit.com",
@@ -177,7 +180,8 @@ def tier_offers() -> list[dict]:
     offers = []
     for tier in pricing.TIER_KEYS:
         offer = {"@type": "Offer", "name": TIER_NAMES[tier], "price": str(pricing.price(tier)),
-                 "priceCurrency": "USD", "url": absolute(f"/start/?tier={tier}")}
+                 "priceCurrency": "USD", "availability": "https://schema.org/InStock",
+                 "url": absolute(f"/start/?tier={tier}")}
         if pricing.on_sale(tier):
             offer["priceValidUntil"] = pricing.LAUNCH_ENDS.date().isoformat()
         offers.append(offer)
@@ -188,6 +192,8 @@ def product_offers() -> dict:
     """The three packages as one Product with an AggregateOffer."""
     prices = [pricing.price(tier) for tier in pricing.TIER_KEYS]
     return {"@context": "https://schema.org", "@type": "Product", "name": SITE_NAME,
+            "description": HOME_DESCRIPTION,
+            "image": [absolute(DEFAULT_OG_IMAGE)],
             "brand": {"@type": "Brand", "name": SITE_NAME},
             "offers": {"@type": "AggregateOffer", "priceCurrency": "USD", "lowPrice": str(min(prices)),
                        "highPrice": str(max(prices)), "offerCount": len(prices), "offers": tier_offers()}}
@@ -195,7 +201,7 @@ def product_offers() -> dict:
 
 def service(name: str, area_name: str, offers: list[dict] | None = None) -> dict:
     data = {"@context": "https://schema.org", "@type": "Service", "name": name,
-            "provider": {"@type": "Organization", "name": "Lilos Growth", "url": "https://lilosgrowth.com"},
+            "provider": {"@type": "Organization", "@id": absolute("/#organization"), "name": SITE_NAME, "url": absolute("/")},
             "areaServed": {"@type": "AdministrativeArea", "name": area_name}}
     if offers:
         data["offers"] = offers
