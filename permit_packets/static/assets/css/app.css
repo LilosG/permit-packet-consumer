@@ -2097,3 +2097,32 @@ table.compare tbody th { color: var(--ink); font-weight: 600; }
 .cad-extras[open] > summary::after { content: "−"; color: var(--blue); }
 .cad-extras .extras-count { color: var(--blue); font-weight: 700; margin-left: 4px; }
 .cad-extras-list { margin-top: 6px; }
+
+
+/* === CRO Hero Upgrades: Sample Proof, 3-Step Flow, Single-CTA Hierarchy === */
+.hero-proof { margin-top: 18px; max-width: 560px; }
+.hero-proof-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 12.5px; }
+.hero-proof-head span { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #475569); }
+.hero-proof-head a { font-weight: 600; color: var(--blue, #1d4ed8); text-decoration: none; }
+.hero-proof-head a:hover { text-decoration: underline; }
+.hero-proof-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hero-sheet { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; background: #fff; color: var(--ink, #0f172a); text-decoration: none; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.hero-sheet:hover { border-color: var(--blue, #1d4ed8); transform: translateY(-2px); box-shadow: 0 8px 18px -12px rgba(29, 78, 216, .35); }
+.hero-sheet img { width: 100%; height: auto; aspect-ratio: 300 / 232; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; background: #f8fafc; display: block; }
+.hero-sheet span { font-size: 11.5px; font-weight: 600; text-align: center; color: var(--ink, #0f172a); line-height: 1.2; }
+
+.hero-flow-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 10px 0 12px; padding: 8px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--line, #e2e8f0); }
+.hero-flow-steps li { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted, #475569); line-height: 1.2; }
+.hero-flow-steps li b { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: 0 0 18px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; }
+.hero-flow-steps li.is-active { color: var(--ink, #0f172a); font-weight: 600; }
+.hero-flow-steps li.is-active b { background: var(--blue, #1d4ed8); color: #fff; }
+
+/* Demote Pro Starter offer to secondary visual hierarchy so Start Free Preview stays dominant */
+.hero-pro-offer { border: 1px solid var(--line, #cbd5e1); background: #f8fafc; padding: 10px 12px; }
+.hero-pro-offer:hover { border-color: #94a3b8; background: #f1f5f9; box-shadow: none; }
+.hero-pro-offer .hpo-cta { background: transparent; color: var(--blue, #1d4ed8); padding: 0; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .hero-proof { max-width: 100%; }
+  .hero-flow-steps li { flex-direction: column; text-align: center; gap: 4px; font-size: 11px; }
+}

@@ -37,10 +37,10 @@
 {%- set starter_saved, starter_pct = pricing.pack_savings_vs_single(starter) %}
 <article class="card price starter-card" id="starter">
   <div class="starter-copy">
-    <span class="pro-pill">First-Time Pro Offer · Limit 1 per shop</span>
+    <span class="pro-pill">First-Time Pro Offer{% if pricing.launch_active() %} · 3 for the regular price of 1{% endif %} · Limit 1 per shop</span>
     <h2>First-Time Contractor Starter Pack — {{ pricing.pack_credits(starter) }} Credits for ${{ starter_price }}</h2>
     {% if starter_price < pricing.pack_regular_price(starter) %}<p class="starter-was">Regularly <s>${{ pricing.pack_regular_price(starter) }}</s></p>{% endif %}
-    <p class="price-desc">${{ '%.2f'|format(pricing.per_credit(starter)) }} per packet{% if starter_saved > 0 %} · Save ${{ starter_saved }} ({{ starter_pct }}%) vs. {{ pricing.pack_credits(starter) }} single packets{% endif %} · Limit 1 per shop</p>
+    <p class="price-desc">${{ '%.2f'|format(pricing.per_credit(starter)) }} per packet{% if starter_saved > 0 %} · Save ${{ starter_saved }} ({{ starter_pct }}%) vs. {{ pricing.pack_credits(starter) }} {{ "launch" if pricing.launch_active() else "single" }} packets{% endif %} · Limit 1 per shop</p>
   </div>
   <form class="pack-form starter-form" data-pack="{{ starter }}" data-price="{{ starter_price }}" novalidate>
     <label class="field">Email address<input type="email" name="email" required maxlength="200" autocomplete="email" placeholder="you@example.com"></label>

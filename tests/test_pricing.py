@@ -25,7 +25,8 @@ def test_constants():
     assert pricing.PACK_REGULAR == {"pack_5": 275, "pack_10": 449, "pack_25": 875}
     assert pricing.PACK_LAUNCH == {"pack_5": 175, "pack_10": 299, "pack_25": 625}
     assert pricing.BONUS_CREDITS == {"pack_5": 6, "pack_10": 13, "pack_25": 33}
-    assert pricing.launch_end_label() == "Dec 31"
+    assert pricing.launch_end_label() == "Dec 31 (11:59 PM PT)"
+    assert pricing.launch_end_exact() == "Dec 31, 2026 at 11:59 PM PT"
 
 
 @pytest.mark.parametrize("now", [BEFORE_BONUS, IN_BONUS, DEC_15])
@@ -90,8 +91,8 @@ def test_a_naive_now_is_los_angeles_time():
 
 def test_tokens_resolve():
     text = "{price:instant_packet} (regularly {regular:instant_packet}) through {launch_end}; {price:load_calc}"
-    assert pricing.resolve(text, DEC_15) == "$59 (regularly $89) through Dec 31; $29"
-    assert pricing.resolve(text, JAN_2) == "$89 (regularly $89) through Dec 31; $39"
+    assert pricing.resolve(text, DEC_15) == "$59 (regularly $89) through Dec 31 (11:59 PM PT); $29"
+    assert pricing.resolve(text, JAN_2) == "$89 (regularly $89) through Dec 31 (11:59 PM PT); $39"
     assert pricing.resolve("no tokens {x:y}", DEC_15) == "no tokens {x:y}"
 
 

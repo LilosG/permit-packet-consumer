@@ -6,10 +6,10 @@
 <main>
 <section class="hero"><div class="hero-inner">
   <div class="hero-copy">
-    <p class="eyebrow-pill">Residential electrical permits <i>•</i> PDF + AutoCAD (.dwg / .dxf)</p>
-    <h1>Electrical Permit Packets. <span class="accent">Done in Minutes.</span></h1>
+    <p class="eyebrow-pill">GIS Site Plans <i>•</i> NEC 220 Calcs <i>•</i> Editable AutoCAD (.dwg / .dxf)</p>
+    <h1>Electrical Permit Packets. <span class="accent">AutoCAD, GIS &amp; NEC 220 in Minutes.</span></h1>
     <div class="trust-row"><span class="trust-chip"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Built on NEC Article 220</span><span class="trust-chip"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Editable AutoCAD (.dwg + .dxf) &amp; site photos</span></div>
-    <p class="hero-sub">CAD drafters and permit services charge $300–$500+ to prepare permit plans like this. Build yours from one address in minutes: site plan, single-line diagram, load calc, panel schedule and UL cut sheets—plus labeled site photo sheets and editable AutoCAD (.dwg + .dxf) files.</p>
+    <p class="hero-sub">Residential CAD drafters and permit services typically charge an estimated $300–$500+ for plan sets like this. Generate a submittal-ready packet from one US address in under 5 minutes: GIS parcel site plan, single-line diagram, NEC 220 load calc, panel schedule, UL cut sheets, labeled site photos, and editable 1:1 AutoCAD (.dwg + .dxf) files.</p>
     <div class="guarantee"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><div><b>Free Watermarked Preview First</b><span>Inspect every sheet and live NEC check before you pay. Free 48-hour re-draft if we made an error.</span></div></div>
     <div class="hero-deliverables" aria-label="Included file deliverables">
       <div class="hd-item hd-featured">
@@ -28,6 +28,26 @@
         <span>PDF, portal ZIP &amp; UL sheets</span>
       </div>
     </div>
+    <div class="hero-proof" aria-label="Sample permit packet sheets">
+      <div class="hero-proof-head">
+        <span>Real output preview</span>
+        <a href="/sample-packet/">Inspect full sample packet &rarr;</a>
+      </div>
+      <div class="hero-proof-grid">
+        <a class="hero-sheet" href="/sample-packet/" aria-label="Inspect sample GIS aerial site plan">
+          <img src="/assets/samples/02-site-plan-300.webp" srcset="/assets/samples/02-site-plan-300.webp 300w, /assets/samples/02-site-plan-1000.webp 1000w" sizes="(max-width: 640px) 30vw, 180px" width="300" height="232" alt="Sample GIS aerial electrical site plan with lot lines and measured conduit run" decoding="async">
+          <span>GIS Site Plan</span>
+        </a>
+        <a class="hero-sheet" href="/sample-packet/" aria-label="Inspect sample single-line electrical diagram">
+          <img src="/assets/samples/03-single-line-300.webp" srcset="/assets/samples/03-single-line-300.webp 300w, /assets/samples/03-single-line-1000.webp 1000w" sizes="(max-width: 640px) 30vw, 180px" width="300" height="232" alt="Sample residential electrical single-line riser diagram" decoding="async">
+          <span>Single-Line Diagram</span>
+        </a>
+        <a class="hero-sheet" href="/sample-packet/" aria-label="Inspect sample NEC 220 load calculation sheet">
+          <img src="/assets/samples/04-load-calc-300.webp" srcset="/assets/samples/04-load-calc-300.webp 300w, /assets/samples/04-load-calc-1000.webp 1000w" sizes="(max-width: 640px) 30vw, 180px" width="300" height="232" alt="Sample NEC Article 220 dwelling load calculation and panel schedule" decoding="async">
+          <span>NEC 220 Load Calc</span>
+        </a>
+      </div>
+    </div>
   </div>
   <div class="action-card" id="hero-card">
     <div class="aud-switch" role="group" aria-label="Who is building this packet?">
@@ -35,6 +55,11 @@
       <button type="button" class="aud-tab" data-aud="electrician" aria-pressed="false">Electrician / Pro</button>
     </div>
     <div class="card-step-pill"><span class="live-dot"></span><span id="hero-step-note">Step 1 of 3 · Owner-Builder or Hiring · ~2 min</span></div>
+    <ol class="hero-flow-steps" aria-label="How packet generation works">
+      <li class="is-active"><b>1</b><span>Address &amp; Job</span></li>
+      <li><b>2</b><span>Pin Map &amp; NEC</span></li>
+      <li><b>3</b><span>Free Preview</span></li>
+    </ol>
     <h2 id="hero-card-title">Start Your Permit Packet</h2>
     <p class="action-sub" id="hero-card-sub">Any US address · Complete packet {price:instant_packet}{% if pricing.on_sale("instant_packet") %} (reg. {regular:instant_packet}){% endif %} · Preview free</p>
     <form id="hero-form" class="hero-form" action="/start/" method="get">
@@ -57,9 +82,9 @@
     {%- set sp_saved, sp_pct = pricing.pack_savings_vs_single(pricing.STARTER_PACK) %}
     <a class="hero-pro-offer" id="hero-pro-offer" href="/pro-credits/" hidden>
       <span class="hpo-copy">
-        <i class="hpo-badge">Pro Starter</i>
+        <i class="hpo-badge">Pro Starter{% if pricing.launch_active() %} · 3 for the regular price of 1{% endif %}</i>
         <b>{{ sp_credits }} packets for ${{ sp_price }}</b>
-        <em>${{ sp_each }}/job{% if sp_pct > 0 %} · Save {{ sp_pct }}%{% endif %}</em>
+        <em>${{ sp_each }}/job{% if sp_pct > 0 %} · Save {{ sp_pct }}%{% if pricing.launch_active() %} vs. launch{% endif %}{% endif %}</em>
       </span>
       <span class="hpo-cta">Get {{ sp_credits }}-Pack <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></span>
     </a>
@@ -72,7 +97,7 @@
   <p class="kicker">Built for licensed electricians, contractors &amp; homeowners</p>
   <div class="metric-grid">
     <div class="metric"><span class="m-ic"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><b>&lt; 5 Min</b><span>Typical time to generate a full packet</span></div>
-    <div class="metric"><span class="m-ic"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg></span><b>{price:instant_packet} vs $300–$500+</b><span>Typical CAD drafter &amp; permit service fee</span></div>
+    <div class="metric"><span class="m-ic"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg></span><b>{price:instant_packet} vs $300–$500+</b><span>Est. residential CAD drafter &amp; permit service fee</span></div>
     <div class="metric"><span class="m-ic"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></span><b>Any US address</b><span>Built-in checklists for {{ city_count }} cities</span></div>
   </div>
 </div></section>

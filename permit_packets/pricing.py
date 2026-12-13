@@ -130,7 +130,11 @@ def pack_savings_vs_single(key: str, now: datetime.datetime | None = None) -> tu
 
 
 def launch_end_label() -> str:
-    return "Dec 31"
+    return "Dec 31 (11:59 PM PT)"
+
+
+def launch_end_exact() -> str:
+    return "Dec 31, 2026 at 11:59 PM PT"
 
 
 def money(amount: int) -> str:

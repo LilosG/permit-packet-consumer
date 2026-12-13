@@ -38,7 +38,7 @@ def test_banner_shows_before_dec_31(client, at):
     at(DEC_15)
     page = text_of(client.get("/pricing/"))
     assert 'id="launch-banner"' in page and 'href="/pricing/"' in page
-    assert "Launch pricing: complete permit packets $59 (regularly $89) through Dec 31." in page
+    assert "Launch pricing: complete permit packets $59 (regularly $89) through Dec 31, 2026 at 11:59 PM PT." in page
     assert "Black Friday–Cyber Monday" not in page
     at(DEC_31)
     assert 'id="launch-banner"' in client.get("/").text
@@ -68,7 +68,7 @@ def test_strikethrough_only_while_on_sale(client, at):
     for path in ("/pricing/", "/"):
         page = text_of(client.get(path))
         assert STRIKE.search(page), path
-        assert "Launch price through Dec 31" in page
+        assert "Launch price through Dec 31 (11:59 PM PT)" in page
         assert '<b class="price-now">$59</b><s class="price-was"><span class="vh">regularly </span>$89</s>' in page
     start = text_of(client.get("/start/"))
     assert '<span class="price-now">$29</span><s class="price-was"><span class="vh">regularly </span>$39</s>' in start
@@ -123,11 +123,11 @@ def test_trust_cards_and_who_submits(client):
 def test_home_hero_and_metric_copy(client, at):
     at(DEC_15)
     page = text_of(client.get("/"))
-    assert ("CAD drafters and permit services charge $300–$500+ to prepare permit plans like this. Build yours from one "
-            "address in minutes: site plan, single-line diagram, load calc, panel schedule and UL cut sheets—plus labeled "
-            "site photo sheets and editable AutoCAD (.dwg + .dxf) files.") in page
+    assert ("Residential CAD drafters and permit services typically charge an estimated $300–$500+ for plan sets like this. "
+            "Generate a submittal-ready packet from one US address in under 5 minutes: GIS parcel site plan, single-line diagram, "
+            "NEC 220 load calc, panel schedule, UL cut sheets, labeled site photos, and editable 1:1 AutoCAD (.dwg + .dxf) files.") in page
     assert "Any US address · Complete packet $59 (reg. $89) · Preview free" in page
-    assert "$59 vs $300–$500+" in page and "Typical CAD drafter & permit service fee" in page
+    assert "$59 vs $300–$500+" in page and "Est. residential CAD drafter & permit service fee" in page
     assert "Electricians charge customers" not in page and "What electricians charge" not in page
     assert "Built for licensed electricians, contractors & homeowners" in page
     assert "Explore all 8 free NEC calculators" in page

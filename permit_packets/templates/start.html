@@ -570,7 +570,7 @@
             <div class="wpc-copy">
               <span class="wpc-pill">First-Time Pro Offer</span>
               <b>1 packet: {price:instant_packet} vs. {{ sp_credits }}-Pack: ${{ sp_price }} (${{ sp_each }}/job)</b>
-              <span>{% if sp_saved > 0 %}Save ${{ sp_saved }} ({{ sp_pct }}%) on your next {{ sp_credits }} jobs · {% endif %}Good for 12 months · Includes AutoCAD &amp; site photos</span>
+              <span>{% if sp_saved > 0 %}Save ${{ sp_saved }} ({{ sp_pct }}%) vs. {{ sp_credits }} {{ "launch" if pricing.launch_active() else "single" }} packets · {% endif %}Good for 12 months · Includes AutoCAD &amp; site photos</span>
             </div>
             <a class="btn-secondary" href="/pro-credits/" target="_blank" rel="noopener">Get {{ sp_credits }}-Pack <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </aside>

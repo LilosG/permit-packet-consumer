@@ -362,7 +362,7 @@ def test_the_starter_card_on_pro_credits(client, monkeypatch):
     freeze(monkeypatch, AFTER_WINDOW)
     html = client.get("/pro-credits/").text
     assert f"First-Time Contractor Starter Pack — 3 Credits for ${pricing.STARTER_LAUNCH}" in html
-    assert "$29.67 per packet · Save $88 (50%) vs. 3 single packets · Limit 1 per shop" in html
+    assert "$29.67 per packet · Save $88 (50%) vs. 3 launch packets · Limit 1 per shop" in html
     assert f'data-pack="{STARTER}"' in html and f'data-pack="{pricing.UNLIMITED_PACK}"' in html and len(re.findall(r'class="pack-form\b', html)) == 5
     assert html.index('id="starter"') < html.index('id="packs"')
     assert '"@type": "OfferCatalog"' in html and '"@type": "FAQPage"' in html

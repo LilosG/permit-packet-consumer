@@ -26,7 +26,7 @@
 </div>
 {% elif pricing.launch_active() %}
 <div class="launch-banner" id="launch-banner" role="region" aria-label="Launch pricing">
-  <a class="launch-banner-text" href="/pricing/">Launch pricing: complete permit packets {price:instant_packet} (regularly {regular:instant_packet}) through {launch_end}.{% if pricing.bonus_active() %} Black Friday–Cyber Monday: bonus credits on Pro packs.{% endif %}</a>
+  <a class="launch-banner-text" href="/pricing/">Launch pricing: complete permit packets {price:instant_packet} (regularly {regular:instant_packet}) through {{ pricing.launch_end_exact() }}.{% if pricing.bonus_active() %} Black Friday–Cyber Monday: bonus credits on Pro packs.{% endif %}</a>
   <button type="button" class="launch-banner-close" id="launch-banner-close" aria-label="Dismiss launch pricing banner">&times;</button>
 </div>
 {% endif %}
