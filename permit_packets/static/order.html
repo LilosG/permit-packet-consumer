@@ -234,8 +234,18 @@
   $('copy-fields').addEventListener('click', (e) => copyText(fieldsText, e.currentTarget));
   $('copy-email').addEventListener('click', (e) => copyText($('email-body').textContent, e.currentTarget));
   $('refresh').addEventListener('click', () => load(true));
-  /* The webhook unlocks the order; check every few seconds while it is waiting. */
-  setInterval(() => { if (!$('pending').hidden) load(false); }, 5000);
+  /* The webhook unlocks the order; poll slowly while waiting, only when visible,
+     with backoff and a hard stop so a forgotten tab cannot hammer the database. */
+  let pollDelay = 20000, pollCount = 0;
+  (function poll() {
+    setTimeout(() => {
+      if ($('pending').hidden || pollCount >= 90) return;
+      pollCount += 1;
+      if (!document.hidden) load(false);
+      pollDelay = Math.min(pollDelay * 1.5, 120000);
+      poll();
+    }, pollDelay);
+  })();
   load(false);
 })();
 </script>

@@ -23,6 +23,11 @@ COLUMNS = (
     "credit_source_order_id", "packet_manifest", "packet_built_at",
 )
 TIME_COLUMNS = ("created_at", "paid_at", "released_at", "downloaded_at", "load_calc_credit_used_at", "packet_built_at")
+# List/status/cron reads must never pull these: payload_json holds a base64 aerial photo
+# (hundreds of KB per order) and re-reading it on every poll/admin load/cron run is what
+# burned gigabytes of Neon transfer. Summary rows carry role/city/state extracted in SQL
+# plus has_packet, which is all those paths use. Full rows are for detail/build/download.
+SUMMARY_COLUMNS = tuple(c for c in COLUMNS if c not in ("payload_json", "packet_manifest"))
 # Columns added after the first release. Existing databases get them from _migrate.
 ADDED_COLUMNS = ("paid_at", "released_at", "downloaded_at", "load_calc_credit_used_at", "packet_built_at")
 # (name, column type) of the Square and credit columns added later; the same type works in SQLite and Postgres.
@@ -164,6 +169,7 @@ _POSTGRES_EMAIL_EVENT_SCHEMAS = (
 
 
 _migrated: set[str] = set()
+_schema_ready: set[str] = set()
 _CODE_FLOOR = 1000  # codes start at PP-1001
 
 
@@ -200,6 +206,9 @@ _POSTGRES_PREVIEW_EVENTS_SCHEMA = """CREATE TABLE IF NOT EXISTS preview_events (
 
 
 def _ensure_schema(conn, postgres: bool) -> None:
+    key = database_url() if postgres else SQLITE_PATH
+    if key in _schema_ready:
+        return
     conn.execute(_POSTGRES_SCHEMA if postgres else _SCHEMA)
     conn.execute(_POSTGRES_FIND_SCHEMA if postgres else _FIND_SCHEMA)
     for schema in _PACK_SCHEMAS:
@@ -209,6 +218,7 @@ def _ensure_schema(conn, postgres: bool) -> None:
     conn.execute(_POSTGRES_PREVIEW_EVENTS_SCHEMA if postgres else _PREVIEW_EVENTS_SCHEMA)
     conn.commit()
     _migrate(conn, postgres)
+    _schema_ready.add(key)
 
 
 def _migrate(conn, postgres: bool) -> None:
@@ -238,18 +248,48 @@ def _migrate(conn, postgres: bool) -> None:
 def _row(columns: tuple[str, ...], values) -> dict[str, Any]:
     order = dict(zip(columns, values))
     order["id"] = str(order["id"])
-    payload = order["payload_json"]
-    order["payload"] = json.loads(payload) if isinstance(payload, str) else payload
+    if "payload_json" in order:
+        payload = order.pop("payload_json")
+        order["payload"] = json.loads(payload) if isinstance(payload, str) else payload
+        order["has_packet"] = bool(order.get("packet_manifest"))
+    else:
+        # Summary row: only the small payload fields list/status paths read.
+        order["payload"] = {k: order.pop(k) for k in ("payload_role", "payload_city", "payload_state")
+                            if order.get(k) is not None}
+        order["payload"] = {"role": order["payload"].get("payload_role"),
+                            "city": order["payload"].get("payload_city"),
+                            "state": order["payload"].get("payload_state")}
+        order["payload"] = {k: v for k, v in order["payload"].items() if v is not None}
+        order["packet_manifest"] = None
+        order["has_packet"] = bool(order.get("has_packet"))
     for column in TIME_COLUMNS:
         value = order[column]
         order[column] = value.isoformat() if isinstance(value, datetime) else (str(value) if value else None)
-    del order["payload_json"]
     return order
 
 
-def _select(conn, marker: str, where: str, args: tuple, tail: str = "") -> list[dict[str, Any]]:
-    cursor = conn.execute(f"SELECT {', '.join(COLUMNS)} FROM orders {where} {tail}", args)
-    return [_row(COLUMNS, values) for values in cursor.fetchall()]
+def _summary_select_sql(postgres: bool) -> tuple[tuple[str, ...], str]:
+    if postgres:
+        extra = ("(packet_manifest IS NOT NULL) AS has_packet",
+                 "payload_json->>'role' AS payload_role",
+                 "payload_json->>'city' AS payload_city",
+                 "payload_json->>'state' AS payload_state")
+    else:
+        extra = ("(packet_manifest IS NOT NULL) AS has_packet",
+                 "json_extract(payload_json, '$.role') AS payload_role",
+                 "json_extract(payload_json, '$.city') AS payload_city",
+                 "json_extract(payload_json, '$.state') AS payload_state")
+    columns = SUMMARY_COLUMNS + ("has_packet", "payload_role", "payload_city", "payload_state")
+    return columns, ", ".join(SUMMARY_COLUMNS + extra)
+
+
+def _select(conn, marker: str, where: str, args: tuple, tail: str = "", summary: bool = False) -> list[dict[str, Any]]:
+    if summary:
+        columns, select_sql = _summary_select_sql(marker == "%s")
+    else:
+        columns, select_sql = COLUMNS, ", ".join(COLUMNS)
+    cursor = conn.execute(f"SELECT {select_sql} FROM orders {where} {tail}", args)
+    return [_row(columns, values) for values in cursor.fetchall()]
 
 
 def init_db() -> None:
@@ -312,35 +352,35 @@ def _postgres_integrity_errors() -> tuple[type[BaseException], ...]:
     return (psycopg.errors.UniqueViolation,)
 
 
-def _get(where: str, arg: str) -> dict[str, Any] | None:
+def _get(where: str, arg: str, summary: bool = False) -> dict[str, Any] | None:
     postgres = bool(database_url())
     conn, marker = _connect()
     try:
         _ensure_schema(conn, postgres)
-        rows = _select(conn, marker, where.replace("?", marker), (arg,))
+        rows = _select(conn, marker, where.replace("?", marker), (arg,), summary=summary)
         return rows[0] if rows else None
     finally:
         conn.close()
 
 
-def get_by_token(access_token: str) -> dict[str, Any] | None:
-    return _get("WHERE access_token = ?", access_token)
+def get_by_token(access_token: str, summary: bool = False) -> dict[str, Any] | None:
+    return _get("WHERE access_token = ?", access_token, summary=summary)
 
 
-def get_by_id(order_id: str) -> dict[str, Any] | None:
+def get_by_id(order_id: str, summary: bool = False) -> dict[str, Any] | None:
     try:
         uuid.UUID(order_id)
     except ValueError:
         return None
-    return _get("WHERE id = ?", order_id)
+    return _get("WHERE id = ?", order_id, summary=summary)
 
 
-def list_recent(limit: int = 100) -> list[dict[str, Any]]:
+def list_recent(limit: int = 50) -> list[dict[str, Any]]:
     postgres = bool(database_url())
     conn, marker = _connect()
     try:
         _ensure_schema(conn, postgres)
-        return _select(conn, marker, "", (), f"ORDER BY created_at DESC LIMIT {int(limit)}")
+        return _select(conn, marker, "", (), f"ORDER BY created_at DESC LIMIT {max(1, min(int(limit), 50))}", summary=True)
     finally:
         conn.close()
 
@@ -354,7 +394,7 @@ def set_status(order_id: str, status: str) -> dict[str, Any] | None:
     """Change an order's status. The first time it becomes paid or in_review, paid_at is stamped."""
     if status not in STATUSES:
         raise ValueError(f"Unknown status {status!r}")
-    if get_by_id(order_id) is None:
+    if get_by_id(order_id, summary=True) is None:
         return None
     postgres = bool(database_url())
     conn, marker = _connect()
@@ -409,22 +449,24 @@ def set_packet_manifest(order_id: str, manifest_json: str, built_at: datetime) -
                 (manifest_json, _ts(postgres, built_at), order_id)) == 1
 
 
-def list_in_review() -> list[dict[str, Any]]:
+def list_in_review(limit: int = 50) -> list[dict[str, Any]]:
     postgres = bool(database_url())
     conn, marker = _connect()
     try:
         _ensure_schema(conn, postgres)
-        return _select(conn, marker, "WHERE status = 'in_review'", (), "ORDER BY paid_at DESC")
+        return _select(conn, marker, "WHERE status = 'in_review'", (),
+                       f"ORDER BY paid_at DESC LIMIT {max(1, min(int(limit), 50))}", summary=True)
     finally:
         conn.close()
 
 
-def list_by_email(email: str) -> list[dict[str, Any]]:
+def list_by_email(email: str, limit: int = 50) -> list[dict[str, Any]]:
     postgres = bool(database_url())
     conn, marker = _connect()
     try:
         _ensure_schema(conn, postgres)
-        return _select(conn, marker, f"WHERE lower(customer_email) = {marker}", (email.strip().lower(),), "ORDER BY created_at DESC")
+        return _select(conn, marker, f"WHERE lower(customer_email) = {marker}", (email.strip().lower(),),
+                       f"ORDER BY created_at DESC LIMIT {max(1, min(int(limit), 50))}", summary=True)
     finally:
         conn.close()
 
@@ -487,8 +529,8 @@ def _query(sql: str, args: tuple = ()) -> list[tuple]:
         conn.close()
 
 
-def get_by_provider_order_id(provider_order_id: str) -> dict[str, Any] | None:
-    return _get("WHERE provider_order_id = ?", provider_order_id) if provider_order_id else None
+def get_by_provider_order_id(provider_order_id: str, summary: bool = False) -> dict[str, Any] | None:
+    return _get("WHERE provider_order_id = ?", provider_order_id, summary=summary) if provider_order_id else None
 
 
 def set_amount(order_id: str, amount_cents: int, credit_applied_cents: int = 0, credit_source_order_id: str | None = None) -> bool:
@@ -530,7 +572,7 @@ def find_load_calc_credit(email: str, now: datetime | None = None) -> dict[str, 
             conn, marker,
             f"WHERE lower(customer_email) = {marker} AND tier = 'load_calc' AND status IN ('paid', 'delivered') "
             f"AND paid_at >= {marker} AND load_calc_credit_used_at IS NULL AND amount_cents > 0",
-            (email.strip().lower(), cutoff), "ORDER BY paid_at ASC LIMIT 1")
+            (email.strip().lower(), cutoff), "ORDER BY paid_at ASC LIMIT 1", summary=True)
         return rows[0] if rows else None
     finally:
         conn.close()
@@ -642,8 +684,9 @@ def grant_credits(email: str, credits: int, reason: str = "", now: datetime | No
     return get_lot(lot_id)  # type: ignore[return-value]
 
 
-def list_lots() -> list[dict[str, Any]]:
-    rows = _query(f"SELECT {', '.join(LOT_COLUMNS)} FROM credit_lots ORDER BY lower(customer_email), expires_at")
+def list_lots(limit: int = 200) -> list[dict[str, Any]]:
+    rows = _query(f"SELECT {', '.join(LOT_COLUMNS)} FROM credit_lots ORDER BY lower(customer_email), expires_at "
+                  f"LIMIT {max(1, min(int(limit), 200))}")
     return [_lot_row(row) for row in rows]
 
 
@@ -737,7 +780,7 @@ def list_pending(limit: int = 200, now: datetime | None = None) -> list[dict[str
         cutoff = _ts(postgres, now - timedelta(days=FOLLOWUP_WINDOW_DAYS))
         return _select(conn, marker,
                        f"WHERE status = 'pending_payment' AND source IN ('checkout', 'preview_saved') AND created_at >= {marker}",
-                       (cutoff,), f"ORDER BY created_at DESC LIMIT {int(limit)}")
+                       (cutoff,), f"ORDER BY created_at DESC LIMIT {int(limit)}", summary=True)
     finally:
         conn.close()
 
@@ -753,7 +796,7 @@ def list_downloaded(limit: int = 200, now: datetime | None = None) -> list[dict[
                  "AND NOT EXISTS (SELECT 1 FROM email_events WHERE email_events.order_id = orders.id "
                  "AND email_events.kind = 'review_7d')")
         args = (_ts(postgres, now - timedelta(days=REVIEW_END_DAYS)), _ts(postgres, now - timedelta(days=REVIEW_START_DAYS)))
-        return _select(conn, marker, where, args, f"ORDER BY downloaded_at DESC LIMIT {int(limit)}")
+        return _select(conn, marker, where, args, f"ORDER BY downloaded_at DESC LIMIT {int(limit)}", summary=True)
     finally:
         conn.close()
 

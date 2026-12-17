@@ -616,7 +616,7 @@ def _fix_amount(order: dict[str, Any]) -> dict[str, Any]:
     credit_cents = value if source is not None else 0
     orders.set_amount(order["id"], pricing.price(order["tier"]) * 100 - credit_cents, credit_cents,
                       source["id"] if credit_cents else None)
-    return orders.get_by_id(order["id"]) or order
+    return orders.get_by_id(order["id"], summary=True) or order
 
 
 def _checkout_url(order: dict[str, Any], request: Request) -> str:
@@ -760,8 +760,8 @@ def _allowed_sheets(order: dict[str, Any], job_type: JobType) -> frozenset[str] 
                                    if document.file_stem.split("-", 1)[-1] in LOAD_CALC_SHEETS])
 
 
-def _order_or_404(access_token: str) -> dict[str, Any]:
-    order = orders.get_by_token(access_token)
+def _order_or_404(access_token: str, summary: bool = False) -> dict[str, Any]:
+    order = orders.get_by_token(access_token, summary=summary)
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "We can't find that order")
     return order
@@ -784,7 +784,7 @@ def _payment_ready(order: dict[str, Any]) -> bool:
 @app.get("/api/orders/{access_token}/pay")
 def pay_order(access_token: str, request: Request) -> Response:
     """Send the buyer to a fresh Square checkout for this order. The order page links here so polling never makes one."""
-    order = _order_or_404(access_token)
+    order = _order_or_404(access_token, summary=True)
     if order["status"] != "pending_payment":
         return RedirectResponse(f"/order/{access_token}", status_code=status.HTTP_303_SEE_OTHER)
     url = _checkout_url(order, request)
@@ -796,7 +796,7 @@ def pay_order(access_token: str, request: Request) -> Response:
 @app.api_route("/order/{access_token}", methods=["GET", "HEAD"])
 def order_page(access_token: str) -> Response:
     try:
-        known = orders.get_by_token(access_token) is not None
+        known = orders.get_by_token(access_token, summary=True) is not None
     except Exception:  # the page itself explains a database problem; only a clean miss is a 404
         log.exception("Could not look up the order for its page")
         known = True
@@ -805,7 +805,11 @@ def order_page(access_token: str) -> Response:
 
 @app.get("/api/orders/{access_token}")
 def order_status(access_token: str) -> JSONResponse:
-    order = _order_or_404(access_token)
+    # Pending polls are summary-only (no payload_json transfer). Paid/in-review is an
+    # explicit detail touch: freeze/info may build from the full payload and manifest.
+    order = _order_or_404(access_token, summary=True)
+    if order["status"] in ("paid", "delivered", "in_review"):
+        order = _order_or_404(access_token)
     paid = order["status"] in ("paid", "delivered")
     view: dict[str, Any] = {
         "order_code": order["order_code"],
@@ -1256,7 +1260,7 @@ def _credit_page(title: str, message: str, link: tuple[str, str] | None = None, 
 def confirm_credit_page(token: str = "") -> Response:
     """The emailed link only asks. It never spends a credit; the button below posts the token."""
     from html import escape
-    order = orders.get_by_id(orders.peek_confirm_token(token) or "") if token else None
+    order = orders.get_by_id(orders.peek_confirm_token(token) or "", summary=True) if token else None
     if order is None:
         return _credit_page("This link can't be used", "It has expired or was already used. Start again from your packet's package step.",
                             ("/start/", "Start a packet"), status.HTTP_410_GONE)
@@ -1318,7 +1322,7 @@ def admin_orders(request: Request) -> JSONResponse:
          "order_url": f"/order/{order['access_token']}"}
         for order in orders.list_in_review()]
     return JSONResponse(
-        {"in_review": in_review, "orders": [row(order) for order in orders.list_recent(100)]}, headers=PRIVATE_DATA)
+        {"in_review": in_review, "orders": [row(order) for order in orders.list_recent(50)]}, headers=PRIVATE_DATA)
 
 
 @app.get("/api/admin/previews", dependencies=[Depends(require_admin)])
@@ -1333,7 +1337,7 @@ def admin_previews() -> JSONResponse:
 @app.post("/api/admin/orders/{order_id}/approve", dependencies=[Depends(require_admin)])
 def approve_order(order_id: str, request: Request) -> dict:
     """Mark a payment as received by hand, for a payment the webhook missed. Only a pending order changes: a city_checked_24h order goes to review like a webhook payment."""
-    order = orders.get_by_id(order_id)
+    order = orders.get_by_id(order_id, summary=True)
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such order")
     if order["status"] == "pending_payment":
@@ -1344,7 +1348,7 @@ def approve_order(order_id: str, request: Request) -> dict:
 @app.post("/api/admin/orders/{order_id}/release", dependencies=[Depends(require_admin)])
 def release_order(order_id: str, request: Request) -> dict:
     """End the review hold: the order unlocks, and the buyer is emailed."""
-    order = orders.get_by_id(order_id)
+    order = orders.get_by_id(order_id, summary=True)
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such order")
     released = orders.release(order_id)
